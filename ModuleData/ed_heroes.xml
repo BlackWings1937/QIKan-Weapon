@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Heroes>
+	<Hero
+		id="lord_ed_xi"
+		spouse="Hero.lord_ed_peng"
+		faction="Faction.clan_ed_beijing"
+		text="{=ed_hero_xi_desc}The supreme ruler of the Eastern Autocratic League, commanding absolute loyalty from the Zhongnanhai Core and vast mechanized-style eastern legions from Odokh." />
+	<Hero
+		id="lord_ed_peng"
+		spouse="Hero.lord_ed_xi"
+		faction="Faction.clan_ed_beijing"
+		text="{=ed_hero_peng_desc}Spouse of the Supreme Leader and an influential figure within the Zhongnanhai Core." />
+	<Hero
+		id="lord_ed_li"
+		faction="Faction.clan_ed_beijing"
+		text="{=ed_hero_li_desc}Chief administrator and field commander of the Zhongnanhai Core, overseeing logistics, taxation, and eastern war mobilization." />
+	<Hero
+		id="lord_ed_kim"
+		faction="Faction.clan_ed_pyongyang"
+		text="{=ed_hero_kim_desc}The supreme commander of the Mount Paektu Command, wielding absolute military discipline, heavy artillery engineering, and elite rocket horse archers out of Ortongard." />
+	<Hero
+		id="lord_ed_kim_yj"
+		faction="Faction.clan_ed_pyongyang"
+		text="{=ed_hero_kim_yj_desc}Ruthless deputy commander and chief spokesperson of the Mount Paektu Command, directing propaganda and swift punitive expeditions." />
+	<Hero
+		id="lord_ed_pak"
+		faction="Faction.clan_ed_pyongyang"
+		text="{=ed_hero_pak_desc}Veteran marshal of the Mount Paektu Command, leading heavy cavalry vanguard formations against the Khuzait steppes." />
+</Heroes>

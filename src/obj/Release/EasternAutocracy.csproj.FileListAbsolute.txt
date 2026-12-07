@@ -1,0 +1,10 @@
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\bin\Win64_Shipping_Client\EasternAutocracy.deps.json
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\bin\Win64_Shipping_Client\EasternAutocracy.dll
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\bin\Win64_Shipping_Client\EasternAutocracy.pdb
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\src\obj\Release\EasternAutocracy.csproj.AssemblyReference.cache
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\src\obj\Release\EasternAutocracy.GeneratedMSBuildEditorConfig.editorconfig
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\src\obj\Release\EasternAutocracy.AssemblyInfoInputs.cache
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\src\obj\Release\EasternAutocracy.AssemblyInfo.cs
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\src\obj\Release\EasternAutocracy.csproj.CoreCompileInputs.cache
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\src\obj\Release\EasternAutocracy.dll
+C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\EasternAutocracy\src\obj\Release\EasternAutocracy.pdb

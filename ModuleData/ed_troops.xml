@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<NPCCharacters>
+	<NPCCharacter
+		id="ed_crimson_guard_infantry"
+		default_group="Infantry"
+		level="31"
+		name="{=ed_troop_crimson_guard}Eastern Iron Guard"
+		occupation="Soldier"
+		culture="Culture.khuzait">
+		<face>
+			<face_key_template value="BodyProperty.fighter_khuzait_noble" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="190" />
+			<skill id="Riding" value="80" />
+			<skill id="OneHanded" value="200" />
+			<skill id="TwoHanded" value="120" />
+			<skill id="Polearm" value="210" />
+			<skill id="Bow" value="40" />
+			<skill id="Crossbow" value="30" />
+			<skill id="Throwing" value="80" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.khuzait_sword_4_t4" />
+				<equipment slot="Item1" id="Item.steppe_guardian_shield" />
+				<equipment slot="Item2" id="Item.khuzait_polearm_1_t4" />
+				<equipment slot="Body" id="Item.brass_lamellar_over_mail" />
+				<equipment slot="Head" id="Item.spiked_helmet_with_facemask" />
+				<equipment slot="Leg" id="Item.khuzait_curved_boots" />
+				<equipment slot="Gloves" id="Item.eastern_plated_leather_vambraces" />
+				<equipment slot="Cape" id="Item.brass_lamellar_shoulder_white" />
+			</EquipmentRoster>
+			<EquipmentSet id="khuzait_troop_civilian_template_t3" equipmentType="Civilian" />
+		</Equipments>
+	</NPCCharacter>
+
+	<NPCCharacter
+		id="ed_rocket_horse_archer"
+		default_group="HorseArcher"
+		level="31"
+		name="{=ed_troop_rocket_archer}Paektu Rocket Horse Archer"
+		occupation="Soldier"
+		culture="Culture.khuzait">
+		<face>
+			<face_key_template value="BodyProperty.fighter_khuzait_noble" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="80" />
+			<skill id="Riding" value="220" />
+			<skill id="OneHanded" value="120" />
+			<skill id="TwoHanded" value="80" />
+			<skill id="Polearm" value="200" />
+			<skill id="Bow" value="230" />
+			<skill id="Crossbow" value="25" />
+			<skill id="Throwing" value="50" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.composite_steppe_bow" />
+				<equipment slot="Item1" id="Item.steppe_arrows" />
+				<equipment slot="Item2" id="Item.steppe_arrows" />
+				<equipment slot="Item3" id="Item.khuzait_polearm_1_t4" />
+				<equipment slot="Body" id="Item.brass_lamellar_over_mail" />
+				<equipment slot="Head" id="Item.eastern_vendel_helmet" />
+				<equipment slot="Leg" id="Item.khuzait_curved_boots" />
+				<equipment slot="Gloves" id="Item.eastern_plated_leather_vambraces" />
+				<equipment slot="Cape" id="Item.brass_lamellar_shoulder" />
+			</EquipmentRoster>
+			<EquipmentSet id="khuzait_troop_civilian_template_t3" equipmentType="Civilian" />
+			<equipment slot="Horse" id="Item.t3_khuzait_horse" />
+			<equipment slot="HorseHarness" id="Item.steppe_half_barding" />
+		</Equipments>
+	</NPCCharacter>
+
+	<NPCCharacter
+		id="ed_supreme_heavy_cataphract"
+		default_group="Cavalry"
+		level="31"
+		name="{=ed_troop_heavy_cataphract}Red Star Heavy Cataphract"
+		occupation="Soldier"
+		culture="Culture.khuzait">
+		<face>
+			<face_key_template value="BodyProperty.fighter_khuzait_noble" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="100" />
+			<skill id="Riding" value="220" />
+			<skill id="OneHanded" value="200" />
+			<skill id="TwoHanded" value="80" />
+			<skill id="Polearm" value="220" />
+			<skill id="Bow" value="60" />
+			<skill id="Crossbow" value="20" />
+			<skill id="Throwing" value="60" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.empire_lance_2_t4" />
+				<equipment slot="Item1" id="Item.heavy_horsemans_kite_shield" />
+				<equipment slot="Item2" id="Item.empire_sword_5_t4" />
+				<equipment slot="Body" id="Item.imperial_lamellar" />
+				<equipment slot="Head" id="Item.imperial_goggled_helmet" />
+				<equipment slot="Leg" id="Item.lamellar_plate_boots" />
+				<equipment slot="Gloves" id="Item.lordly_padded_mitten" />
+				<equipment slot="Cape" id="Item.brass_lamellar_shoulder_white" />
+			</EquipmentRoster>
+			<EquipmentSet id="khuzait_troop_civilian_template_t3" equipmentType="Civilian" />
+			<equipment slot="Horse" id="Item.t3_empire_horse" />
+			<equipment slot="HorseHarness" id="Item.imperial_scale_barding" />
+		</Equipments>
+	</NPCCharacter>
+</NPCCharacters>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+	type="module_sound">
+	<module_sounds>
+		<module_sound
+			name="ed/axe/shotgun_eject"
+			is_2d="true"
+			sound_category="alert"
+			min_volume_multiplier="3.0"
+			max_volume_multiplier="3.0"
+			min_pitch_multiplier="0.98"
+			max_pitch_multiplier="1.02"
+			path="ed_shotgun_eject.wav" />
+		<module_sound
+			name="ed/axe/shotgun_fire"
+			is_2d="true"
+			sound_category="mission_siege_loud"
+			min_volume_multiplier="3.5"
+			max_volume_multiplier="3.5"
+			min_pitch_multiplier="0.96"
+			max_pitch_multiplier="1.04"
+			path="ed_shotgun_fire.wav" />
+	</module_sounds>
+</base>

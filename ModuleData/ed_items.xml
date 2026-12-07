@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+	<CraftedItem
+		id="ed_bloodthirsty_greataxe"
+		name="{=ed_item_bloodthirsty_greataxe}Bloodthirsty Greataxe"
+		crafting_template="TwoHandedAxe"
+		is_merchandise="false"
+		culture="Culture.khuzait"
+		modifier_group="axe">
+		<Pieces>
+			<Piece
+				id="axe_craft_22_head"
+				Type="Blade"
+				scale_factor="110" />
+			<Piece
+				id="axe_craft_4_handle"
+				Type="Handle"
+				scale_factor="105" />
+		</Pieces>
+	</CraftedItem>
+	<CraftedItem
+		id="ed_bloodthirsty_throwing_axe"
+		name="{=ed_item_bloodthirsty_throwing_axe}Bloodthirsty Throwing Axe"
+		crafting_template="ThrowingAxe"
+		is_merchandise="false"
+		culture="Culture.khuzait"
+		modifier_group="axe_throwing">
+		<Pieces>
+			<Piece
+				id="axe_craft_13_head"
+				Type="Blade"
+				scale_factor="110" />
+			<Piece
+				id="axe_craft_12_handle"
+				Type="Handle"
+				scale_factor="110" />
+		</Pieces>
+	</CraftedItem>
+	<Item
+		id="ed_thunder_javelin"
+		name="{=ed_item_thunder_javelin}Thunder God Javelin"
+		mesh="ed_thunder_javelin"
+		flying_mesh="ed_thunder_javelin"
+		holster_mesh="ed_thunder_javelin"
+		holster_mesh_with_weapon="ed_thunder_javelin"
+		body_name="bo_spear_b"
+		holster_body_name="bo_spear_b"
+		is_merchandise="false"
+		value="15000"
+		weight="1.6"
+		difficulty="0"
+		appearance="10"
+		tier_override="6"
+		culture="Culture.sturgia"
+		Type="Thrown"
+		item_holsters="javelins:javelins_2:bow_hip:bow_hip_2">
+		<ItemComponent>
+			<Weapon
+				weapon_class="Javelin"
+				ammo_class="Javelin"
+				stack_amount="5"
+				thrust_speed="105"
+				speed_rating="102"
+				missile_speed="38"
+				weapon_length="175"
+				thrust_damage="145"
+				thrust_damage_type="Pierce"
+				accuracy="96"
+				item_usage="throwing_javelin"
+				physics_material="wood_weapon"
+				flying_sound_code="event:/mission/combat/missile/foley/passby"
+				passby_sound_code="event:/mission/combat/missile/foley/passby"
+				position="0, 0, 0"
+				rotation="0, 0, 0"
+				center_of_mass="0, 0, 0.12"
+				sticking_position="0, 0, 0.85"
+				sticking_rotation="0, 0, 0"
+				modifier_group="spear_dart_throwing">
+				<WeaponFlags
+					RangedWeapon="true"
+					Consumable="true"
+					AmmoSticksWhenShot="true"
+					UseHandAsThrowBase="true"
+					AutoReload="true"
+					UnloadWhenSheathed="true"
+					CanPenetrateShield="true" />
+			</Weapon>
+			<Weapon
+				weapon_class="OneHandedPolearm"
+				thrust_speed="114"
+				speed_rating="110"
+				weapon_length="175"
+				thrust_damage="260"
+				thrust_damage_type="Pierce"
+				item_usage="onehanded_polearm_block_shield_thrust"
+				physics_material="wood_weapon"
+				position="0, 0, 0"
+				rotation="0, 0, 0"
+				center_of_mass="0, 0, 0.12"
+				modifier_group="spear_dart_throwing">
+				<WeaponFlags
+					MeleeWeapon="true"
+					WideGrip="true" />
+			</Weapon>
+		</ItemComponent>
+	</Item>
+	<Item
+		id="ed_earthshaker_hammer"
+		name="{=ed_item_earthshaker_hammer}Earthshaker Great Hammer"
+		mesh="ed_earthshaker_hammer"
+		body_name="bo_mace_a"
+		holster_body_name="bo_mace_a"
+		recalculate_body="true"
+		is_merchandise="false"
+		value="22000"
+		weight="4.2"
+		difficulty="0"
+		appearance="10"
+		tier_override="6"
+		culture="Culture.khuzait"
+		Type="TwoHandedWeapon"
+		item_holsters="axe_back:axe_back_2:axe_back_3:axe_back_4"
+		holster_position_shift="0, 0, -0.55">
+		<ItemComponent>
+			<Weapon
+				weapon_class="TwoHandedMace"
+				weapon_balance="90"
+				thrust_speed="94"
+				speed_rating="94"
+				weapon_length="130"
+				swing_damage="145"
+				swing_damage_type="Blunt"
+				item_usage="twohanded_block_swing"
+				physics_material="metal_weapon"
+				position="0, 0, 0"
+				rotation="0, 0, 0"
+				center_of_mass="0, 0, 0.45"
+				modifier_group="mace">
+				<WeaponFlags
+					MeleeWeapon="true"
+					NotUsableWithOneHand="true"
+					TwoHandIdleOnMount="true"
+					CanKnockDown="true"
+					CanDismount="true"
+					BonusAgainstShield="true" />
+			</Weapon>
+		</ItemComponent>
+	</Item>
+</Items>

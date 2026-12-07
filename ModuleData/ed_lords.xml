@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<NPCCharacters>
+	<NPCCharacter
+		id="lord_ed_xi"
+		name="{=ed_hero_xi_name}Xi Jinping"
+		age="72"
+		voice="curt"
+		default_group="Cavalry"
+		is_hero="true"
+		is_female="false"
+		culture="Culture.khuzait"
+		skill_template="SkillSet.spc_tactician_skills_ruler"
+		occupation="Lord"
+		face_mesh_cache="true">
+		<face>
+			<BodyProperties
+				version="4"
+				age="72.0"
+				weight="0.72"
+				build="0.60"
+				key="001BA00AC0002145A27021394CB83B284566793CD6CE760869ABA623872A251300BBB0030B5556350000000000000000000000000000000000000000256820C1" />
+			<hair_tags>
+				<hair_tag name="khuzait" />
+			</hair_tags>
+			<beard_tags>
+				<beard_tag name="khuzait" />
+			</beard_tags>
+			<tattoo_tags>
+				<tattoo_tag name="Cleanface" />
+			</tattoo_tags>
+		</face>
+		<Traits>
+			<Trait id="Commander" value="18" />
+			<Trait id="Authoritarian" value="2" />
+			<Trait id="Calculating" value="2" />
+			<Trait id="Mercy" value="-2" />
+			<Trait id="Valor" value="1" />
+		</Traits>
+		<Equipments>
+			<EquipmentRoster />
+			<EquipmentSet id="khu_king_template_bat_m" />
+			<EquipmentSet id="khu_king_template_civ_m" equipmentType="Civilian" />
+		</Equipments>
+	</NPCCharacter>
+
+	<NPCCharacter
+		id="lord_ed_peng"
+		name="{=ed_hero_peng_name}Peng Liyuan"
+		age="62"
+		voice="softspoken"
+		default_group="Cavalry"
+		is_hero="true"
+		is_female="true"
+		culture="Culture.khuzait"
+		skill_template="SkillSet.spc_tactician_skills_ruler"
+		occupation="Lord"
+		face_mesh_cache="true">
+		<face>
+			<BodyProperties
+				version="4"
+				age="62.0"
+				weight="0.48"
+				build="0.45"
+				key="0005C00CC0FC100ACF976462A77185200E018468F0EF0103B6830C71720A23D40517065601101915000000000000000000000000000000000000000000240000" />
+			<hair_tags>
+				<hair_tag name="khuzait" />
+			</hair_tags>
+			<tattoo_tags>
+				<tattoo_tag name="Cleanface" />
+			</tattoo_tags>
+		</face>
+		<Traits>
+			<Trait id="Commander" value="10" />
+			<Trait id="Calculating" value="1" />
+			<Trait id="Generosity" value="1" />
+		</Traits>
+		<Equipments>
+			<EquipmentRoster />
+			<EquipmentSet id="khu_king_template_bat_f" />
+			<EquipmentSet id="khu_king_template_civ_f" equipmentType="Civilian" />
+		</Equipments>
+	</NPCCharacter>
+
+	<NPCCharacter
+		id="lord_ed_li"
+		name="{=ed_hero_li_name}Li Qiang"
+		age="66"
+		voice="earnest"
+		default_group="Cavalry"
+		is_hero="true"
+		is_female="false"
+		culture="Culture.khuzait"
+		skill_template="SkillSet.spc_tactician_skills_ruler"
+		occupation="Lord"
+		face_mesh_cache="true">
+		<face>
+			<BodyProperties
+				version="4"
+				age="66.0"
+				weight="0.52"
+				build="0.50"
+				key="0016FC0FC000274D9EBF61FFB762A46EA4959AF6F9A58E3DC8756149D64B84A8000C265309B1E944000000000000000000000000000000000000000000F07080" />
+			<hair_tags>
+				<hair_tag name="khuzait" />
+			</hair_tags>
+			<beard_tags>
+				<beard_tag name="khuzait" />
+			</beard_tags>
+			<tattoo_tags>
+				<tattoo_tag name="Cleanface" />
+			</tattoo_tags>
+		</face>
+		<Traits>
+			<Trait id="Commander" value="14" />
+			<Trait id="Authoritarian" value="1" />
+			<Trait id="Calculating" value="2" />
+		</Traits>
+		<Equipments>
+			<EquipmentRoster />
+			<EquipmentSet id="khu_bat_template_heavy" />
+			<EquipmentSet id="khu_civ_template_heavy" equipmentType="Civilian" />
+		</Equipments>
+	</NPCCharacter>
+
+	<NPCCharacter
+		id="lord_ed_kim"
+		name="{=ed_hero_kim_name}Kim Jong-un"
+		age="42"
+		voice="curt"
+		default_group="Cavalry"
+		is_hero="true"
+		is_female="false"
+		culture="Culture.khuzait"
+		skill_template="SkillSet.spc_tactician_skills_ruler"
+		occupation="Lord"
+		face_mesh_cache="true">
+		<face>
+			<BodyProperties
+				version="4"
+				age="42.0"
+				weight="0.92"
+				build="0.72"
+				key="0015940AC02C3748C39748898767B25A78E6B7968A3D58947935C86A95917779098BB09A0887B667000000000000000000000000000000000000000067183040" />
+			<hair_tags>
+				<hair_tag name="khuzait" />
+			</hair_tags>
+			<beard_tags>
+				<beard_tag name="khuzait" />
+			</beard_tags>
+			<tattoo_tags>
+				<tattoo_tag name="Cleanface" />
+			</tattoo_tags>
+		</face>
+		<Traits>
+			<Trait id="Commander" value="17" />
+			<Trait id="Authoritarian" value="2" />
+			<Trait id="Mercy" value="-2" />
+			<Trait id="Valor" value="2" />
+			<Trait id="Calculating" value="1" />
+		</Traits>
+		<Equipments>
+			<EquipmentRoster />
+			<EquipmentSet id="khu_king_template_bat_m" />
+			<EquipmentSet id="khu_king_template_civ_m" equipmentType="Civilian" />
+		</Equipments>
+	</NPCCharacter>
+
+	<NPCCharacter
+		id="lord_ed_kim_yj"
+		name="{=ed_hero_kim_yj_name}Kim Yo-jong"
+		age="38"
+		voice="ironic"
+		default_group="Cavalry"
+		is_hero="true"
+		is_female="true"
+		culture="Culture.khuzait"
+		skill_template="SkillSet.spc_tactician_skills_ruler"
+		occupation="Lord"
+		face_mesh_cache="true">
+		<face>
+			<BodyProperties
+				version="4"
+				age="38.0"
+				weight="0.32"
+				build="0.35"
+				key="0005C00CC0FC100ACF976462A77185200E018468F0EF0103B6830C71720A23D40517065601101915000000000000000000000000000000000000000000240000" />
+			<hair_tags>
+				<hair_tag name="khuzait" />
+			</hair_tags>
+			<tattoo_tags>
+				<tattoo_tag name="Cleanface" />
+			</tattoo_tags>
+		</face>
+		<Traits>
+			<Trait id="Commander" value="14" />
+			<Trait id="Authoritarian" value="2" />
+			<Trait id="Mercy" value="-2" />
+			<Trait id="Calculating" value="2" />
+		</Traits>
+		<Equipments>
+			<EquipmentRoster />
+			<EquipmentSet id="khu_king_template_bat_f" />
+			<EquipmentSet id="khu_king_template_civ_f" equipmentType="Civilian" />
+		</Equipments>
+	</NPCCharacter>
+
+	<NPCCharacter
+		id="lord_ed_pak"
+		name="{=ed_hero_pak_name}Pak Jong-chon"
+		age="65"
+		voice="curt"
+		default_group="Cavalry"
+		is_hero="true"
+		is_female="false"
+		culture="Culture.khuzait"
+		skill_template="SkillSet.spc_tactician_skills_ruler"
+		occupation="Lord"
+		face_mesh_cache="true">
+		<face>
+			<BodyProperties
+				version="4"
+				age="65.0"
+				weight="0.58"
+				build="0.62"
+				key="001BA00AC0002145A27021394CB83B284566793CD6CE760869ABA623872A251300BBB0030B5556350000000000000000000000000000000000000000256820C1" />
+			<hair_tags>
+				<hair_tag name="khuzait" />
+			</hair_tags>
+			<beard_tags>
+				<beard_tag name="khuzait" />
+			</beard_tags>
+			<tattoo_tags>
+				<tattoo_tag name="Cleanface" />
+			</tattoo_tags>
+		</face>
+		<Traits>
+			<Trait id="Commander" value="15" />
+			<Trait id="Authoritarian" value="1" />
+			<Trait id="Valor" value="2" />
+		</Traits>
+		<Equipments>
+			<EquipmentRoster />
+			<EquipmentSet id="khu_bat_template_heavy" />
+			<EquipmentSet id="khu_civ_template_heavy" equipmentType="Civilian" />
+		</Equipments>
+	</NPCCharacter>
+</NPCCharacters>

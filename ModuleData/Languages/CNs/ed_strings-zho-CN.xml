@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="string">
+  <tags>
+    <tag language="简体中文" />
+  </tags>
+  <strings>
+    <string id="ed_kingdom_name" text="东方强权联盟" />
+    <string id="ed_kingdom_short" text="东方强权" />
+    <string id="ed_kingdom_title" text="东方强权联盟" />
+    <string id="ed_ruler_title" text="最高统帅" />
+    <string id="ed_kingdom_desc" text="来自卡拉迪亚极东边陲之外的铁血强权集团。在战局伊始便以雷霆之势夺取了奥多赫与奥尔通加德，依托高度集权体制、庞大军费与精锐禁卫军团，对库赛特汗国乃至整个大陆构成直接威胁。" />
+
+    <string id="ed_clan_beijing_name" text="中南海核心" />
+    <string id="ed_clan_pyongyang_name" text="白头山司令部" />
+
+    <string id="ed_hero_xi_name" text="习近平" />
+    <string id="ed_hero_peng_name" text="彭丽媛" />
+    <string id="ed_hero_li_name" text="李强" />
+    <string id="ed_hero_kim_name" text="金正恩" />
+    <string id="ed_hero_kim_yj_name" text="金与正" />
+    <string id="ed_hero_pak_name" text="朴正天" />
+
+    <string id="ed_hero_xi_desc" text="东方强权联盟的最高统治者，统领中南海核心，坐镇奥多赫掌控庞大资源与东线主力军团。" />
+    <string id="ed_hero_peng_desc" text="最高统帅的配偶，在中南海核心内享有崇高地位与威望。" />
+    <string id="ed_hero_li_desc" text="中南海核心首席重臣兼战区统帅，统筹后勤、征税与东线总动员。" />
+    <string id="ed_hero_kim_desc" text="白头山司令部最高司令官，坐镇奥尔通加德，以铁血军纪、重型攻城工程与火箭骑射部队闻名。" />
+    <string id="ed_hero_kim_yj_desc" text="白头山司令部副统帅兼首席发言人，行事果断凌厉，率军执行快速突击与威慑任务。" />
+    <string id="ed_hero_pak_desc" text="白头山司令部元帅，统率重装近卫骑兵前锋横扫东方草原。" />
+
+    <string id="ed_troop_crimson_guard" text="东方禁卫铁军" />
+    <string id="ed_troop_rocket_archer" text="白头山火箭骑射手" />
+    <string id="ed_troop_heavy_cataphract" text="红星重装近卫骑" />
+
+    <string id="ed_inquiry_title" text="极东警报：东方强权崛起！" />
+    <string id="ed_inquiry_body" text="东境风云突变！以中南海核心（习近平）与白头山司令部（金正恩）为首的“东方强权联盟”已于卡拉迪亚最东端强势崛起，占领奥多赫、奥尔通加德、西米拉堡与希姆利堡，并向库赛特汗国正式宣战！精锐东线军团已全员集结完毕。" />
+    <string id="ed_inquiry_ok" text="知道了" />
+    <string id="ed_banner_msg" text="[东方强权] 极东势力已崛起并占据奥多赫与奥尔通加德，对库赛特宣战！" />
+
+    <string id="ed_item_bloodthirsty_greataxe" text="嗜血巨斧" />
+    <string id="ed_item_bloodthirsty_throwing_axe" text="嗜血飞斧" />
+    <string id="ed_player_buff_msg" text="[东方强权] 玩家开局强化已生效：骑术/双手/长杆/医术已满级(330)，已装备神器【嗜血巨斧】（击杀回血 + 绝对破防 + 3杀上膛盾击齐射10飞斧）！" />
+    <string id="ed_axe_heal_msg" text="[嗜血巨斧] 击杀回血 +{HEAL}（当前生命 {HP}/{MAX_HP}）" />
+    <string id="ed_axe_break_shield_msg" text="[嗜血巨斧] 雷霆破盾！敌方盾牌已粉碎！" />
+    <string id="ed_axe_crush_block_msg" text="[嗜血巨斧] 绝对破防！强行击穿格挡（造成 {DMG} 点伤害）！" />
+    <string id="ed_axe_charge_progress_msg" text="[嗜血巨斧] 飞斧充能进度：{COUNT}/3" />
+    <string id="ed_axe_charge_pending_msg" text="[嗜血巨斧] 击杀蓄能已满（3/3）！按下格挡即可上膛完成充能！" />
+    <string id="ed_axe_charge_ready_msg" text="[嗜血巨斧] 上膛充能完成！使用武器盾击（格挡时按 E）将向前齐射 10 发飞斧！" />
+    <string id="ed_axe_volley_fired_msg" text="[嗜血巨斧] 嗜血狂怒！扇形齐射 10 发飞斧！" />
+
+    <string id="ed_item_thunder_javelin" text="雷神标枪" />
+    <string id="ed_javelin_granted_msg" text="[东方强权] 已装备神器【雷神标枪】（投掷技能 330；近战戳杀 1 人充能，投出后在落点周围召来 5 道天雷）！" />
+    <string id="ed_javelin_charge_progress_msg" text="[雷神标枪] 雷霆充能进度：{COUNT}/1" />
+    <string id="ed_javelin_charge_ready_msg" text="[雷神标枪] 雷霆充能已满（1/1）！下次投出将在落点范围召来 5 道天雷！" />
+    <string id="ed_javelin_thrown_msg" text="[雷神标枪] 雷霆标枪已掷出！天雷正在降临！" />
+    <string id="ed_javelin_storm_msg" text="[雷神标枪] 五雷轰顶！落点范围内共降下 5 道天雷（命中 {HITS} 名敌人）！" />
+
+    <string id="ed_item_earthshaker_hammer" text="撼地巨锤" />
+    <string id="ed_hammer_granted_msg" text="[东方强权] 已将神器【撼地巨锤】放入主角背包（100%破防击倒；锤死3名敌人充能满后使用武器盾击，将在身后头顶召唤5发火焰投石车炮弹轰炸前方1-3米扇形区域）！" />
+    <string id="ed_hammer_kill_progress_msg" text="[撼地巨锤] 击杀蓄力：{COUNT}/3" />
+    <string id="ed_hammer_block_ready_msg" text="[撼地巨锤] 撼地之力已蓄满（3/3）！使用武器盾击将在身后头顶召唤5发火焰投石车炮弹轰炸前方1-3米！" />
+    <string id="ed_hammer_barrage_msg" text="[撼地巨锤] 烈焰天降！5发火焰投石车炮弹正从身后头顶向正前方1-3米扇形区域倾泻！" />
+    <string id="ed_hammer_crush_msg" text="[撼地巨锤] 撼地破防！强行砸穿格挡（造成 {DMG} 点伤害）！" />
+  </strings>
+</base>

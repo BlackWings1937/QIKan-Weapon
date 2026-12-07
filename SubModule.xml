@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Module>
+	<Name value="Eastern Autocracy (东方强权)" />
+	<Id value="EasternAutocracy" />
+	<Version value="v1.0.0" />
+	<DefaultModule value="false" />
+	<ModuleCategory value="Singleplayer" />
+	<ModuleType value="Community" />
+	<DependedModules>
+		<DependedModule Id="Native" DependentVersion="v1.5.7" Optional="false" />
+		<DependedModule Id="SandBoxCore" DependentVersion="v1.5.7" Optional="false" />
+		<DependedModule Id="Sandbox" DependentVersion="v1.5.7" Optional="false" />
+		<DependedModule Id="StoryMode" DependentVersion="v1.5.7" Optional="true" />
+	</DependedModules>
+	<SubModules>
+		<SubModule>
+			<Name value="EasternAutocracy" />
+			<DLLName value="EasternAutocracy.dll" />
+			<SubModuleClassType value="EasternAutocracy.SubModule" />
+			<Tags>
+				<Tag key="DedicatedServerType" value="none" />
+				<Tag key="IsNoRenderModeElement" value="false" />
+			</Tags>
+		</SubModule>
+	</SubModules>
+	<Xmls>
+		<XmlNode>
+			<XmlName id="Items" path="ed_items" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+				<GameType value="CustomGame" />
+			</IncludedGameTypes>
+		</XmlNode>
+		<XmlNode>
+			<XmlName id="NPCCharacters" path="ed_troops" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+			</IncludedGameTypes>
+		</XmlNode>
+		<XmlNode>
+			<XmlName id="NPCCharacters" path="ed_lords" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+			</IncludedGameTypes>
+		</XmlNode>
+		<XmlNode>
+			<XmlName id="Heroes" path="ed_heroes" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+			</IncludedGameTypes>
+		</XmlNode>
+		<XmlNode>
+			<XmlName id="Factions" path="ed_clans" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+			</IncludedGameTypes>
+		</XmlNode>
+		<XmlNode>
+			<XmlName id="Kingdoms" path="ed_kingdoms" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+			</IncludedGameTypes>
+		</XmlNode>
+	</Xmls>
+</Module>

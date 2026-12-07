@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Factions>
+	<Faction
+		id="clan_ed_beijing"
+		name="{=ed_clan_beijing_name}Zhongnanhai Core"
+		initial_home_settlement="Settlement.town_K6"
+		tier="6"
+		owner="Hero.lord_ed_xi"
+		culture="Culture.khuzait"
+		super_faction="Kingdom.eastern_autocracy"
+		is_noble="true"
+		banner_key="11.14.14.1536.1536.764.764.1.0.0.516.84.84.460.460.764.764.0.0.0" />
+	<Faction
+		id="clan_ed_pyongyang"
+		name="{=ed_clan_pyongyang_name}Mount Paektu Command"
+		initial_home_settlement="Settlement.town_K4"
+		tier="6"
+		owner="Hero.lord_ed_kim"
+		culture="Culture.khuzait"
+		super_faction="Kingdom.eastern_autocracy"
+		is_noble="true"
+		banner_key="11.12.14.1536.1536.764.764.1.0.0.516.172.14.420.420.764.764.0.0.0" />
+</Factions>

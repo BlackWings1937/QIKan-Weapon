@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Kingdoms>
+	<Kingdom
+		id="eastern_autocracy"
+		initial_home_settlement="Settlement.town_K6"
+		owner="Hero.lord_ed_xi"
+		banner_key="11.14.14.1536.1536.764.764.1.0.0.516.84.84.460.460.764.764.0.0.0"
+		primary_banner_color="0xff8D291A"
+		secondary_banner_color="0xffFDE217"
+		color="FF9E1B1B"
+		color2="FFFDE217"
+		culture="Culture.khuzait"
+		settlement_banner_mesh="encounter_flag_f"
+		flag_mesh="info_screen_flags_b"
+		name="{=ed_kingdom_name}Eastern Autocracy"
+		short_name="{=ed_kingdom_short}Eastern Autocracy"
+		title="{=ed_kingdom_title}Eastern Autocratic League"
+		ruler_title="{=ed_ruler_title}Supreme Leader"
+		text="{=ed_kingdom_desc}Rising from beyond the far eastern frontier of Calradia, a highly centralized and iron-fisted autocratic bloc has seized Odokh and Ortongard at the dawn of the campaign. Bound by absolute command, heavy mobilization, and elite guard legions, it poses an immediate existential threat to the Khuzait Khanate and the entire continent.">
+		<relationships>
+			<relationship
+				kingdom="Kingdom.khuzait"
+				value="-1"
+				isAtWar="true" />
+		</relationships>
+	</Kingdom>
+</Kingdoms>
