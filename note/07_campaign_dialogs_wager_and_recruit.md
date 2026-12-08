@@ -34,16 +34,37 @@
 3. **战后结算（`OnPlayerBattleEndEvent` + `MapEventEnded`）**：
    * 用状态标志确保只结算一次。
    * 根据 `mapEvent.HasWinner` 与 `mapEvent.WinningSide == mapEvent.PlayerSide` 使用 `GiveGoldAction.ApplyBetweenCharacters` 结算赌注。
-   * 若和平状态下对方领主在战后被俘，调用 `EndCaptivityAction.ApplyByReleasedAfterBattle(lord)` 放行。
    * 兜底恢复 `ChangeCrimeRatingAction.Apply(...)` 并校验 `MakePeaceAction.Apply(...)`，确保不产生意外宣战。
+   * **需要跳过战后俘虏/招兵/战利品界面时**，通过自定义 `DefaultBattleRewardModel`（见下节 2.4）清空战果列表，不要强行提前销毁 `PlayerEncounter`。
 
 ### 2.3 容易踩坑的生命周期与属性（`v1.5.7`）
 * **严禁在 `ConversationEnded` 里直接调用 `CampaignMission.OpenBattleMission`**：
   * 反汇编 `ConversationManager.EndConversation()` 可知，`CampaignEvents.ConversationEnded` 在 `Handler.OnConversationUninstall()` → `MapConversationView.DestroyConversationMission()` → `MapConversationMission.OnFinalize()` **之前**触发。
   * 如果在 `ConversationEnded` 中立刻创建战场任务，随后的 `MapConversationMission.OnFinalize()` 会把全局 `CampaignMission.Current` 置为 `null`，导致战场加载到 `Mission.AfterStart()` 时，`HeroKnownInformationCampaignBehavior.OnAfterMissionStarted` 访问 `CampaignMission.Current.Location` 直接抛出 `NullReferenceException` 崩溃。
   * 正确做法是在对话结束时保持 `PlayerEncounter.LeaveEncounter = false`，让原生 `encounter_meeting` 菜单完成 `MapConversationMission` 清理并切到 `"encounter"` 菜单后，在 `GameMenuOpened`（`menuId == "encounter"` 且 `CampaignMission.Current == null`）里再开启战场。
+* **严禁在 `OnPlayerBattleEndEvent` 或 `GameMenuOpened` 中重入调用 `PlayerEncounter.Finish(true)`**：
+  * 实测反汇编 `TaleWorlds.CampaignSystem.dll` 中 `PlayerEncounter.DoApplyMapEventResults()` 的真实调用顺序如下：
+    1. 先派发 `CampaignEventDispatcher.Instance.OnPlayerBattleEnd(this._mapEvent)`；
+    2. 再调用 `this._mapEvent.CalculateAndCommitMapEventResults()`；
+    3. 再写入 `EncounterState`，随后外层 `PlayerEncounter.UpdateInternal()` 继续进入 `DoPlayerVictory()` / `DoPlayerDefeat()`。
+  * 如果在 `OnPlayerBattleEnd`（或菜单驱动 `PlayerEncounter.Update()` 期间的 `GameMenuOpened`）里主动调用 `PlayerEncounter.Finish(true)`，`Finish()` 会立即把 `MapEvent` 置为 `WaitingRemoval`（日志表现为 `[GAME MENU] encounter` 后紧跟 `Player MapEvent State: WaitingRemoval` 然后闪退），并把 `Campaign.Current.PlayerEncounter` 和 `MapEvent.PlayerMapEvent` 清成 `null`。
+  * 回调返回后，外层栈帧继续执行 `CalculateAndCommitMapEventResults()` 和 `DoPlayerVictory()`（其中直接读取 `MapEvent.PlayerMapEvent.InvolvedParties`），立即触发 `NullReferenceException` 崩溃。
+  * 同时应避免在 `HeroPrisonerTaken` 事件回调中同步调用 `EndCaptivityAction.ApplyByReleasedAfterBattle` 打断结算循环。
 * `PartyBase` 上**没有 `TotalStrength`**，应使用 **`PartyBase.EstimatedStrength`**。
 * `MissionInitializerRecord` 位于 **`TaleWorlds.Core`**（而非 `TaleWorlds.MountAndBlade`）。
+
+### 2.4 跳过战后俘虏/招兵/战利品环节的标准无崩溃方案
+反编译 `PlayerEncounter` 可知，`DoCaptureHeroes()`、`DoFreeOrCapturePrisonerHeroes()`、`DoLootMembersAndPrisonersOfParty()`、`DoLootInventory()`、`DoLootShips()` 都会先判断对应的待领取容器（`RosterToReceiveLootPrisoners` / `RosterToReceiveLootMembers` / `RosterToReceiveLootItems` / 船只列表）是否为空；**只要为空，状态机就会自动跳过所有对话与结算界面，直接进入 `DoEnd()` 并由引擎安全调用 `Finish()`**。
+
+* **实现方式（`PeacetimeWagerBattleRewardModel : DefaultBattleRewardModel` + `TickEvent` 收尾）**：
+  1. 派生 `DefaultBattleRewardModel`（在 `SubModule.OnGameStart` 用 `campaignStarter.AddModel(...)` 注册），仅当判定当前属于比武挑衅战（`_wagerActive || _postWagerCleanupActive` 且匹配 `_wagerMapEvent` / `_postWagerMapEvent` 或涉战部队）时屏蔽战利品与俘虏抽取（**绝不影响其他 AI 战斗**）：
+     * `GetCaptureMemberChancesForWinnerParties`：将 `woundedMemberChances` 与 `healthyMemberChances` 均设为空 `new MBList<KeyValuePair<MapEventParty, float>>()`；
+     * `CanTroopBeTakenPrisoner`：返回 `false`；
+     * `GetLootPrisonerChances` / `GetLootItemChancesForWinnerParties` / `GetLootCasualtyChances` / `GetLootGoldChances`：返回空 `MBList<KeyValuePair<MapEventParty, float>>()`；
+     * `CalculatePlunderedGoldAmountFromDefeatedParty` / `CalculateGoldLossAfterDefeat`（主角）：返回 `0`；
+     * `GetBannerLootChanceFromDefeatedHero` 返回 `0f`，`GetBannerRewardForWinningMapEvent` / `GetFigureheadLoot` 返回 `null`，`DistributeDefeatedPartyShipsAmongWinners` 返回空 `MBList<KeyValuePair<Ship, MapEventParty>>()`。
+  2. **生命周期对齐**：在 `TrySettleWagerBattle`（由 `OnPlayerBattleEndEvent` 触发）中保存 `_postWagerMapEvent` 与 `_postWagerParty` 并置 `_postWagerCleanupActive = true`，确保紧随其后执行的 `CalculateAndCommitMapEventResults()` 全程命中屏蔽逻辑。
+  3. **战后安全兜底**：在 `CampaignEvents.TickEvent` 中等待 **`CampaignMission.Current == null && PlayerEncounter.Current == null`**（即引擎已自行安全 `Finish()`）后，再执行 `EnforceNoLootOrCaptivity()`；若玩家战败被俘则调用 `EndCaptivityAction.ApplyByReleasedAfterBattle(Hero.MainHero)` 释放，并在当前菜单为 `"taken_prisoner..."` / `"menu_captivity..."` 时安全调用 `GameMenu.ExitToLast()`。
 
 ---
 

@@ -13,6 +13,7 @@ namespace EasternAutocracy
             if (game.GameType is Campaign && gameStarterObject is CampaignGameStarter campaignStarter)
             {
                 campaignStarter.AddModel(new BloodthirstyAxeDamageModel());
+                campaignStarter.AddModel(new PeacetimeWagerBattleRewardModel());
                 campaignStarter.AddBehavior(new EasternAutocracyBehavior());
                 campaignStarter.AddBehavior(new PeacetimeWagerBattleBehavior());
                 campaignStarter.AddBehavior(new PrisonerLordRecruitBehavior());

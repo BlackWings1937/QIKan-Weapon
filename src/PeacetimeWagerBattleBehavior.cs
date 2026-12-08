@@ -36,6 +36,8 @@ namespace EasternAutocracy
 
         private bool _postWagerCleanupActive;
         private Hero _postWagerLord;
+        private MapEvent _postWagerMapEvent;
+        private MobileParty _postWagerParty;
         private double _postWagerCleanupUntilDay;
         private int _postWagerRemainingTicks;
         private bool _hasPreBattleSnapshots;
@@ -49,7 +51,6 @@ namespace EasternAutocracy
             CampaignEvents.GameMenuOpened.AddNonSerializedListener(this, OnGameMenuOpened);
             CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this, OnPlayerBattleEnd);
             CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
-            CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(this, OnHeroPrisonerTaken);
             CampaignEvents.TickEvent.AddNonSerializedListener(this, OnTick);
         }
 
@@ -305,16 +306,6 @@ namespace EasternAutocracy
 
         private void OnGameMenuOpened(MenuCallbackArgs args)
         {
-            if (_postWagerCleanupActive)
-            {
-                EnforceNoLootOrCaptivity();
-                if (PlayerEncounter.Current != null)
-                {
-                    PlayerEncounter.LeaveEncounter = true;
-                    TryFinishPlayerEncounter();
-                }
-            }
-
             if (!_pendingLaunchWagerBattle)
             {
                 return;
@@ -413,28 +404,68 @@ namespace EasternAutocracy
             TrySettleWagerBattle(mapEvent);
         }
 
-        private void OnHeroPrisonerTaken(PartyBase capturer, Hero prisoner)
+        public bool IsPlayerInWagerBattleContext()
         {
-            if ((!_wagerActive && !_postWagerCleanupActive) || prisoner == null)
+            if (!_wagerActive && !_postWagerCleanupActive)
             {
-                return;
+                return false;
             }
 
-            try
+            MapEvent playerMapEvent = MapEvent.PlayerMapEvent ?? PlayerEncounter.Battle;
+            if (playerMapEvent == null)
             {
-                if (prisoner == Hero.MainHero)
-                {
-                    EndCaptivityAction.ApplyByReleasedAfterBattle(Hero.MainHero);
-                }
-                else if (capturer == PartyBase.MainParty || prisoner == _wagerLord || prisoner == _postWagerLord)
-                {
-                    EndCaptivityAction.ApplyByReleasedAfterBattle(prisoner);
-                }
+                return false;
             }
-            catch
+
+            return (_wagerMapEvent != null && playerMapEvent == _wagerMapEvent) ||
+                   (_postWagerMapEvent != null && playerMapEvent == _postWagerMapEvent) ||
+                   (_wagerParty != null && IsPartyInMapEvent(playerMapEvent, _wagerParty.Party)) ||
+                   (_postWagerParty != null && IsPartyInMapEvent(playerMapEvent, _postWagerParty.Party));
+        }
+
+        public bool ShouldSuppressBattleRewards(
+            MapEvent mapEvent,
+            MBReadOnlyList<MapEventParty> parties,
+            PartyBase singleParty)
+        {
+            if (!_wagerActive && !_postWagerCleanupActive)
             {
-                // Ignore transient captivity release errors during battle teardown.
+                return false;
             }
+
+            if (mapEvent != null)
+            {
+                return (_wagerMapEvent != null && mapEvent == _wagerMapEvent) ||
+                       (_postWagerMapEvent != null && mapEvent == _postWagerMapEvent) ||
+                       (_wagerParty != null && IsPartyInMapEvent(mapEvent, _wagerParty.Party)) ||
+                       (_postWagerParty != null && IsPartyInMapEvent(mapEvent, _postWagerParty.Party)) ||
+                       mapEvent.IsPlayerMapEvent;
+            }
+
+            if (parties != null)
+            {
+                PartyBase wagerPartyBase = _wagerParty?.Party;
+                PartyBase postWagerPartyBase = _postWagerParty?.Party;
+                for (int i = 0; i < parties.Count; i++)
+                {
+                    PartyBase p = parties[i]?.Party;
+                    if (p != null && (p == PartyBase.MainParty || p == wagerPartyBase || p == postWagerPartyBase))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            if (singleParty != null)
+            {
+                return singleParty == PartyBase.MainParty ||
+                       singleParty == _wagerParty?.Party ||
+                       singleParty == _postWagerParty?.Party;
+            }
+
+            return IsPlayerInWagerBattleContext();
         }
 
         private void OnTick(float dt)
@@ -444,18 +475,30 @@ namespace EasternAutocracy
                 return;
             }
 
-            EnforceNoLootOrCaptivity();
-
-            if (PlayerEncounter.Current != null)
+            if (CampaignMission.Current != null || PlayerEncounter.Current != null)
             {
-                PlayerEncounter.LeaveEncounter = true;
-                TryFinishPlayerEncounter();
                 return;
             }
 
-            if (CampaignMission.Current != null)
+            bool mainWasPrisoner = Hero.MainHero != null && Hero.MainHero.IsPrisoner;
+            EnforceNoLootOrCaptivity();
+
+            if (mainWasPrisoner && Hero.MainHero != null && !Hero.MainHero.IsPrisoner)
             {
-                return;
+                try
+                {
+                    string activeMenuId = Campaign.Current?.CurrentMenuContext?.GameMenu?.StringId;
+                    if (!string.IsNullOrEmpty(activeMenuId) &&
+                        (activeMenuId.StartsWith("taken_prisoner", StringComparison.Ordinal) ||
+                         activeMenuId.StartsWith("menu_captivity", StringComparison.Ordinal)))
+                    {
+                        GameMenu.ExitToLast();
+                    }
+                }
+                catch
+                {
+                    // Ignore transient menu exit errors after releasing captivity.
+                }
             }
 
             _postWagerRemainingTicks--;
@@ -483,6 +526,7 @@ namespace EasternAutocracy
             _pendingLaunchWagerBattle = false;
 
             Hero lord = _wagerLord;
+            MobileParty wagerParty = _wagerParty;
             int amount = _wagerAmount;
             float savedCrime = _wagerSavedCrimeRating;
 
@@ -493,6 +537,8 @@ namespace EasternAutocracy
 
             _postWagerCleanupActive = true;
             _postWagerLord = lord;
+            _postWagerMapEvent = mapEvent;
+            _postWagerParty = wagerParty;
             _postWagerRemainingTicks = 5;
             _postWagerCleanupUntilDay = CampaignTime.Now.ToDays + (1.0 / 24.0);
 
@@ -535,14 +581,6 @@ namespace EasternAutocracy
                     {
                         MakePeaceAction.Apply(Hero.MainHero.MapFaction, lord.MapFaction);
                     }
-                }
-
-                EnforceNoLootOrCaptivity();
-
-                if (PlayerEncounter.Current != null)
-                {
-                    PlayerEncounter.LeaveEncounter = true;
-                    TryFinishPlayerEncounter();
                 }
             }
             catch (Exception ex)
@@ -757,25 +795,12 @@ namespace EasternAutocracy
             return itemId + "|" + modId;
         }
 
-        private static void TryFinishPlayerEncounter()
-        {
-            try
-            {
-                if (PlayerEncounter.Current != null)
-                {
-                    PlayerEncounter.Finish(true);
-                }
-            }
-            catch
-            {
-                // Fallback: LeaveEncounter flag will close the encounter on the next tick.
-            }
-        }
-
         private void ClearPostWagerCleanup()
         {
             _postWagerCleanupActive = false;
             _postWagerLord = null;
+            _postWagerMapEvent = null;
+            _postWagerParty = null;
             _postWagerRemainingTicks = 0;
             _postWagerCleanupUntilDay = 0.0;
             _hasPreBattleSnapshots = false;
