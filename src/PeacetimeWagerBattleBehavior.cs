@@ -10,6 +10,7 @@ using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.Map;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
@@ -33,12 +34,23 @@ namespace EasternAutocracy
         private int _wagerAmount;
         private float _wagerSavedCrimeRating;
 
+        private bool _postWagerCleanupActive;
+        private Hero _postWagerLord;
+        private double _postWagerCleanupUntilDay;
+        private int _postWagerRemainingTicks;
+        private bool _hasPreBattleSnapshots;
+        private readonly Dictionary<string, int> _preBattleItemCounts = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _preBattlePrisonerCounts = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _preBattleMemberCounts = new Dictionary<string, int>();
+
         public override void RegisterEvents()
         {
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
             CampaignEvents.GameMenuOpened.AddNonSerializedListener(this, OnGameMenuOpened);
             CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this, OnPlayerBattleEnd);
             CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
+            CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(this, OnHeroPrisonerTaken);
+            CampaignEvents.TickEvent.AddNonSerializedListener(this, OnTick);
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -293,6 +305,16 @@ namespace EasternAutocracy
 
         private void OnGameMenuOpened(MenuCallbackArgs args)
         {
+            if (_postWagerCleanupActive)
+            {
+                EnforceNoLootOrCaptivity();
+                if (PlayerEncounter.Current != null)
+                {
+                    PlayerEncounter.LeaveEncounter = true;
+                    TryFinishPlayerEncounter();
+                }
+            }
+
             if (!_pendingLaunchWagerBattle)
             {
                 return;
@@ -344,6 +366,8 @@ namespace EasternAutocracy
                     return;
                 }
 
+                CapturePreBattleSnapshots();
+
                 bool isNaval = PlayerEncounter.IsNavalEncounter();
                 MapPatchData mapPatch = Campaign.Current.MapSceneWrapper.GetMapPatchAtPosition(MobileParty.MainParty.Position);
                 string battleScene = Campaign.Current.Models.SceneModel.GetBattleSceneForMapPatch(mapPatch, isNaval);
@@ -373,6 +397,7 @@ namespace EasternAutocracy
             catch (Exception ex)
             {
                 _wagerActive = false;
+                ClearPostWagerCleanup();
                 InformationManager.DisplayMessage(
                     new InformationMessage($"[EasternAutocracy] Wager battle launch error: {ex.Message}", Colors.Red));
             }
@@ -386,6 +411,58 @@ namespace EasternAutocracy
         private void OnMapEventEnded(MapEvent mapEvent)
         {
             TrySettleWagerBattle(mapEvent);
+        }
+
+        private void OnHeroPrisonerTaken(PartyBase capturer, Hero prisoner)
+        {
+            if ((!_wagerActive && !_postWagerCleanupActive) || prisoner == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (prisoner == Hero.MainHero)
+                {
+                    EndCaptivityAction.ApplyByReleasedAfterBattle(Hero.MainHero);
+                }
+                else if (capturer == PartyBase.MainParty || prisoner == _wagerLord || prisoner == _postWagerLord)
+                {
+                    EndCaptivityAction.ApplyByReleasedAfterBattle(prisoner);
+                }
+            }
+            catch
+            {
+                // Ignore transient captivity release errors during battle teardown.
+            }
+        }
+
+        private void OnTick(float dt)
+        {
+            if (!_postWagerCleanupActive)
+            {
+                return;
+            }
+
+            EnforceNoLootOrCaptivity();
+
+            if (PlayerEncounter.Current != null)
+            {
+                PlayerEncounter.LeaveEncounter = true;
+                TryFinishPlayerEncounter();
+                return;
+            }
+
+            if (CampaignMission.Current != null)
+            {
+                return;
+            }
+
+            _postWagerRemainingTicks--;
+            if (_postWagerRemainingTicks <= 0 || CampaignTime.Now.ToDays >= _postWagerCleanupUntilDay)
+            {
+                ClearPostWagerCleanup();
+            }
         }
 
         private void TrySettleWagerBattle(MapEvent mapEvent)
@@ -413,6 +490,11 @@ namespace EasternAutocracy
             _wagerParty = null;
             _wagerLord = null;
             _wagerAmount = 0;
+
+            _postWagerCleanupActive = true;
+            _postWagerLord = lord;
+            _postWagerRemainingTicks = 5;
+            _postWagerCleanupUntilDay = CampaignTime.Now.ToDays + (1.0 / 24.0);
 
             try
             {
@@ -442,11 +524,6 @@ namespace EasternAutocracy
                     }
                 }
 
-                if (lord != null && lord.IsPrisoner && lord.PartyBelongedToAsPrisoner == PartyBase.MainParty)
-                {
-                    EndCaptivityAction.ApplyByReleasedAfterBattle(lord);
-                }
-
                 if (lord?.MapFaction != null && Hero.MainHero?.MapFaction != null)
                 {
                     if (lord.MapFaction.MainHeroCrimeRating > savedCrime + 0.01f)
@@ -459,12 +536,252 @@ namespace EasternAutocracy
                         MakePeaceAction.Apply(Hero.MainHero.MapFaction, lord.MapFaction);
                     }
                 }
+
+                EnforceNoLootOrCaptivity();
+
+                if (PlayerEncounter.Current != null)
+                {
+                    PlayerEncounter.LeaveEncounter = true;
+                    TryFinishPlayerEncounter();
+                }
             }
             catch (Exception ex)
             {
                 InformationManager.DisplayMessage(
                     new InformationMessage($"[EasternAutocracy] Wager settle error: {ex.Message}", Colors.Red));
             }
+        }
+
+        private void CapturePreBattleSnapshots()
+        {
+            _preBattleItemCounts.Clear();
+            _preBattlePrisonerCounts.Clear();
+            _preBattleMemberCounts.Clear();
+            _hasPreBattleSnapshots = false;
+
+            MobileParty mainParty = MobileParty.MainParty;
+            if (mainParty == null)
+            {
+                return;
+            }
+
+            ItemRoster itemRoster = mainParty.ItemRoster;
+            if (itemRoster != null)
+            {
+                for (int i = 0; i < itemRoster.Count; i++)
+                {
+                    ItemRosterElement elem = itemRoster.GetElementCopyAtIndex(i);
+                    if (elem.Amount <= 0 || elem.EquipmentElement.Item == null)
+                    {
+                        continue;
+                    }
+
+                    string key = BuildItemKey(elem.EquipmentElement);
+                    _preBattleItemCounts.TryGetValue(key, out int existing);
+                    _preBattleItemCounts[key] = existing + elem.Amount;
+                }
+            }
+
+            CaptureTroopRosterSnapshot(mainParty.PrisonRoster, _preBattlePrisonerCounts);
+            CaptureTroopRosterSnapshot(mainParty.MemberRoster, _preBattleMemberCounts);
+            _hasPreBattleSnapshots = true;
+        }
+
+        private static void CaptureTroopRosterSnapshot(TroopRoster roster, Dictionary<string, int> target)
+        {
+            if (roster == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < roster.Count; i++)
+            {
+                TroopRosterElement elem = roster.GetElementCopyAtIndex(i);
+                if (elem.Character == null || elem.Number <= 0)
+                {
+                    continue;
+                }
+
+                string key = elem.Character.StringId ?? string.Empty;
+                target.TryGetValue(key, out int existing);
+                target[key] = existing + elem.Number;
+            }
+        }
+
+        private void EnforceNoLootOrCaptivity()
+        {
+            try
+            {
+                if (Hero.MainHero != null && Hero.MainHero.IsPrisoner)
+                {
+                    EndCaptivityAction.ApplyByReleasedAfterBattle(Hero.MainHero);
+                }
+
+                if (_postWagerLord != null &&
+                    _postWagerLord.IsPrisoner &&
+                    _postWagerLord.PartyBelongedToAsPrisoner == PartyBase.MainParty)
+                {
+                    EndCaptivityAction.ApplyByReleasedAfterBattle(_postWagerLord);
+                }
+
+                if (!_hasPreBattleSnapshots || MobileParty.MainParty == null)
+                {
+                    return;
+                }
+
+                StripAddedItems(MobileParty.MainParty.ItemRoster);
+                StripAddedPrisoners(MobileParty.MainParty.PrisonRoster);
+                StripAddedMembers(MobileParty.MainParty.MemberRoster);
+            }
+            catch
+            {
+                // Keep post-wager cleanup resilient against transient teardown state.
+            }
+        }
+
+        private void StripAddedItems(ItemRoster itemRoster)
+        {
+            if (itemRoster == null)
+            {
+                return;
+            }
+
+            var remainingAllowed = new Dictionary<string, int>(_preBattleItemCounts);
+            for (int i = itemRoster.Count - 1; i >= 0; i--)
+            {
+                ItemRosterElement elem = itemRoster.GetElementCopyAtIndex(i);
+                if (elem.Amount <= 0 || elem.EquipmentElement.Item == null)
+                {
+                    continue;
+                }
+
+                string key = BuildItemKey(elem.EquipmentElement);
+                remainingAllowed.TryGetValue(key, out int allowed);
+                if (elem.Amount > allowed)
+                {
+                    int excess = elem.Amount - allowed;
+                    itemRoster.AddToCounts(elem.EquipmentElement, -excess);
+                    remainingAllowed[key] = 0;
+                }
+                else
+                {
+                    remainingAllowed[key] = allowed - elem.Amount;
+                }
+            }
+        }
+
+        private void StripAddedPrisoners(TroopRoster prisonRoster)
+        {
+            if (prisonRoster == null)
+            {
+                return;
+            }
+
+            var remainingAllowed = new Dictionary<string, int>(_preBattlePrisonerCounts);
+            for (int i = prisonRoster.Count - 1; i >= 0; i--)
+            {
+                TroopRosterElement elem = prisonRoster.GetElementCopyAtIndex(i);
+                if (elem.Character == null || elem.Number <= 0)
+                {
+                    continue;
+                }
+
+                string key = elem.Character.StringId ?? string.Empty;
+                remainingAllowed.TryGetValue(key, out int allowed);
+                if (elem.Number > allowed)
+                {
+                    if (elem.Character.IsHero && elem.Character.HeroObject != null)
+                    {
+                        if (allowed <= 0)
+                        {
+                            EndCaptivityAction.ApplyByReleasedAfterBattle(elem.Character.HeroObject);
+                        }
+                        remainingAllowed[key] = 0;
+                    }
+                    else
+                    {
+                        int excess = elem.Number - allowed;
+                        int newTotal = elem.Number - excess;
+                        int woundedToRemove = elem.WoundedNumber > newTotal ? elem.WoundedNumber - newTotal : 0;
+                        prisonRoster.AddToCounts(elem.Character, -excess, false, -woundedToRemove, 0, true, -1);
+                        remainingAllowed[key] = 0;
+                    }
+                }
+                else
+                {
+                    remainingAllowed[key] = allowed - elem.Number;
+                }
+            }
+        }
+
+        private void StripAddedMembers(TroopRoster memberRoster)
+        {
+            if (memberRoster == null)
+            {
+                return;
+            }
+
+            var remainingAllowed = new Dictionary<string, int>(_preBattleMemberCounts);
+            for (int i = memberRoster.Count - 1; i >= 0; i--)
+            {
+                TroopRosterElement elem = memberRoster.GetElementCopyAtIndex(i);
+                if (elem.Character == null || elem.Number <= 0 || elem.Character == Hero.MainHero?.CharacterObject)
+                {
+                    continue;
+                }
+
+                string key = elem.Character.StringId ?? string.Empty;
+                remainingAllowed.TryGetValue(key, out int allowed);
+                if (elem.Number > allowed)
+                {
+                    if (!elem.Character.IsHero)
+                    {
+                        int excess = elem.Number - allowed;
+                        int newTotal = elem.Number - excess;
+                        int woundedToRemove = elem.WoundedNumber > newTotal ? elem.WoundedNumber - newTotal : 0;
+                        memberRoster.AddToCounts(elem.Character, -excess, false, -woundedToRemove, 0, true, -1);
+                    }
+                    remainingAllowed[key] = 0;
+                }
+                else
+                {
+                    remainingAllowed[key] = allowed - elem.Number;
+                }
+            }
+        }
+
+        private static string BuildItemKey(EquipmentElement element)
+        {
+            string itemId = element.Item?.StringId ?? string.Empty;
+            string modId = element.ItemModifier?.StringId ?? string.Empty;
+            return itemId + "|" + modId;
+        }
+
+        private static void TryFinishPlayerEncounter()
+        {
+            try
+            {
+                if (PlayerEncounter.Current != null)
+                {
+                    PlayerEncounter.Finish(true);
+                }
+            }
+            catch
+            {
+                // Fallback: LeaveEncounter flag will close the encounter on the next tick.
+            }
+        }
+
+        private void ClearPostWagerCleanup()
+        {
+            _postWagerCleanupActive = false;
+            _postWagerLord = null;
+            _postWagerRemainingTicks = 0;
+            _postWagerCleanupUntilDay = 0.0;
+            _hasPreBattleSnapshots = false;
+            _preBattleItemCounts.Clear();
+            _preBattlePrisonerCounts.Clear();
+            _preBattleMemberCounts.Clear();
         }
 
         private static bool IsPartyInMapEvent(MapEvent mapEvent, PartyBase party)
