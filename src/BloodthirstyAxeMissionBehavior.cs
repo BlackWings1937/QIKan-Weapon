@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
+using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
@@ -34,12 +35,15 @@ namespace EasternAutocracy
         private int _killChargeCount;
         private bool _chargePendingConfirm;
         private bool _volleyReady;
-        private bool _wasDefending;
-        private bool _wasBashing;
         private float _volleyCooldown;
         private bool _isApplyingBreakThrough;
         private int _ejectSoundId = int.MinValue;
         private int _fireSoundId = int.MinValue;
+
+        public bool IsMainAgentSkillCharged()
+        {
+            return _volleyReady || _chargePendingConfirm;
+        }
 
         public override void OnMissionTick(float dt)
         {
@@ -50,24 +54,33 @@ namespace EasternAutocracy
                 _volleyCooldown -= dt;
             }
 
-            Agent main = Agent.Main;
-            if (main == null || !main.IsActive() || !main.IsHuman || !IsWieldingBloodthirstyAxe(main))
+            if (dt <= 0f || Mission.Current == null || Mission.Current.IsMissionEnding)
             {
-                _wasDefending = false;
-                _wasBashing = false;
                 return;
             }
 
-            bool isDefending = IsDefending(main);
-            bool isBashing = IsWeaponBashing(main);
+            IInputContext input = Mission.Current.InputManager;
+            if (input == null)
+            {
+                return;
+            }
 
-            if (isBashing && !_wasBashing && _volleyReady && _volleyCooldown <= 0f)
+            Agent main = Agent.Main;
+            if (main == null || !main.IsActive() || !main.IsHuman || !IsWieldingBloodthirstyAxe(main))
+            {
+                return;
+            }
+
+            if (_volleyReady &&
+                _volleyCooldown <= 0f &&
+                input.IsKeyDown(InputKey.RightMouseButton) &&
+                input.IsKeyPressed(InputKey.E))
             {
                 _volleyReady = false;
                 _volleyCooldown = 0.25f;
                 LaunchThrowingAxeVolley(main);
             }
-            else if (isDefending && !_wasDefending && _chargePendingConfirm)
+            else if (_chargePendingConfirm && input.IsKeyPressed(InputKey.RightMouseButton))
             {
                 _chargePendingConfirm = false;
                 _volleyReady = true;
@@ -76,27 +89,9 @@ namespace EasternAutocracy
                     ref _ejectSoundId,
                     ShotgunEjectWavFileName,
                     main.Position);
-                var readyMsg = new TextObject("{=ed_axe_charge_ready_msg}[Bloodthirsty Greataxe] Charge complete & racked! Weapon bash (E while blocking) to unleash 10 throwing axes!").ToString();
+                var readyMsg = new TextObject("{=ed_axe_charge_ready_msg}[Bloodthirsty Greataxe] Charge complete & racked! Hold Right Mouse + press E to unleash 10 throwing axes!").ToString();
                 InformationManager.DisplayMessage(new InformationMessage(readyMsg, Color.FromUint(0xFFF59E0B)));
             }
-
-            _wasDefending = isDefending;
-            _wasBashing = isBashing;
-        }
-
-        private static bool IsWeaponBashing(Agent agent)
-        {
-            return agent.GetCurrentActionType(0) == Agent.ActionCodeType.WeaponBash ||
-                   agent.GetCurrentActionType(1) == Agent.ActionCodeType.WeaponBash;
-        }
-
-        private static bool IsDefending(Agent agent)
-        {
-            Agent.ActionCodeType upperAction = agent.GetCurrentActionType(1);
-            bool inDefendAction = upperAction >= Agent.ActionCodeType.DefendAllBegin &&
-                                  upperAction <= Agent.ActionCodeType.DefendAllEnd;
-            bool holdingDefendInput = (agent.MovementFlags & Agent.MovementControlFlag.DefendMask) != 0;
-            return inDefendAction || holdingDefendInput;
         }
 
         public override void OnAgentRemoved(
@@ -502,7 +497,7 @@ namespace EasternAutocracy
             return item != null && item.StringId == BloodthirstyThrowingAxeId;
         }
 
-        private static bool IsWieldingBloodthirstyAxe(Agent agent)
+        public static bool IsWieldingBloodthirstyAxe(Agent agent)
         {
             if (agent == null || !agent.IsHuman || !agent.IsActive())
             {

@@ -45,7 +45,9 @@ namespace EasternAutocracy
             bool isPassiveUsageHit)
         {
             if (!isPassiveUsageHit &&
-                (IsWieldingBloodthirstyAxe(attackerAgent) || IsWieldingEarthshakerHammer(attackerAgent)))
+                (IsWieldingBloodthirstyAxe(attackerAgent) ||
+                 IsWieldingEarthshakerHammer(attackerAgent) ||
+                 IsWieldingPhantomLance(attackerAgent)))
             {
                 return true;
             }
@@ -67,7 +69,9 @@ namespace EasternAutocracy
                 string weaponId = attackInformation.AttackerWeapon.Item?.StringId;
                 if (weaponId == BloodthirstyAxeMissionBehavior.BloodthirstyAxeId ||
                     weaponId == BloodthirstyAxeMissionBehavior.BloodthirstyThrowingAxeId ||
-                    weaponId == EarthshakerHammerMissionBehavior.EarthshakerHammerId)
+                    weaponId == EarthshakerHammerMissionBehavior.EarthshakerHammerId ||
+                    weaponId == PhantomLanceMissionBehavior.PhantomLanceId ||
+                    weaponId == PhantomLanceMissionBehavior.PhantomLanceMissileId)
                 {
                     return baseDamage * 100f;
                 }
@@ -121,8 +125,7 @@ namespace EasternAutocracy
                 IsWieldingEarthshakerHammer(attackerAgent, attackerWeapon) &&
                 victimAgent != null &&
                 victimAgent.IsHuman &&
-                !victimAgent.HasMount &&
-                !collisionData.AttackBlockedWithShield)
+                !victimAgent.HasMount)
             {
                 return true;
             }
@@ -138,7 +141,8 @@ namespace EasternAutocracy
         {
             if (!collisionData.IsMissile &&
                 attackerWeapon != null &&
-                IsWieldingEarthshakerHammer(attackerAgent, attackerWeapon))
+                (IsWieldingEarthshakerHammer(attackerAgent, attackerWeapon) ||
+                 IsWieldingPhantomLance(attackerAgent, attackerWeapon)))
             {
                 return true;
             }
@@ -155,16 +159,120 @@ namespace EasternAutocracy
         {
             if (!collisionData.IsMissile &&
                 attackerWeapon != null &&
-                IsWieldingEarthshakerHammer(attackerAgent, attackerWeapon) &&
+                (IsWieldingEarthshakerHammer(attackerAgent, attackerWeapon) ||
+                 IsWieldingPhantomLance(attackerAgent, attackerWeapon)) &&
                 victimAgent != null &&
                 victimAgent.IsHuman &&
-                victimAgent.HasMount &&
-                !collisionData.AttackBlockedWithShield)
+                victimAgent.HasMount)
             {
                 return true;
             }
 
             return base.DecideAgentDismountedByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow);
+        }
+
+        public override bool DecideMountRearedByBlow(
+            Agent attackerAgent,
+            Agent victimAgent,
+            in AttackCollisionData collisionData,
+            WeaponComponentData attackerWeapon,
+            in Blow blow)
+        {
+            if (victimAgent != null &&
+                victimAgent.IsMount &&
+                victimAgent.RiderAgent != null &&
+                IsWieldingPhantomLance(victimAgent.RiderAgent))
+            {
+                return false;
+            }
+
+            return base.DecideMountRearedByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow);
+        }
+
+        public override MeleeCollisionReaction DecidePassiveAttackCollisionReaction(
+            Agent attacker,
+            Agent defender,
+            bool isFatalHit)
+        {
+            if (attacker != null &&
+                attacker.IsDoingPassiveAttack &&
+                IsWieldingPhantomLance(attacker))
+            {
+                PhantomLanceMissionBehavior lanceBehavior = Mission.Current?.GetMissionBehavior<PhantomLanceMissionBehavior>();
+                if (defender != null &&
+                    lanceBehavior != null &&
+                    lanceBehavior.RegisterCouchedHitAndShouldMaintainStance(attacker, defender))
+                {
+                    return MeleeCollisionReaction.SlicedThrough;
+                }
+
+                return MeleeCollisionReaction.Bounced;
+            }
+
+            return base.DecidePassiveAttackCollisionReaction(attacker, defender, isFatalHit);
+        }
+
+        public override void DecideWeaponCollisionReaction(
+            in Blow registeredBlow,
+            in AttackCollisionData collisionData,
+            Agent attacker,
+            Agent defender,
+            in MissionWeapon attackerWeapon,
+            bool isFatalHit,
+            bool isShruggedOff,
+            float momentumRemaining,
+            out MeleeCollisionReaction colReaction)
+        {
+            base.DecideWeaponCollisionReaction(
+                in registeredBlow,
+                in collisionData,
+                attacker,
+                defender,
+                in attackerWeapon,
+                isFatalHit,
+                isShruggedOff,
+                momentumRemaining,
+                out colReaction);
+
+            if (attacker != null &&
+                attacker.IsDoingPassiveAttack &&
+                !collisionData.IsMissile &&
+                IsWieldingPhantomLance(attacker) &&
+                defender != null)
+            {
+                PhantomLanceMissionBehavior lanceBehavior = Mission.Current?.GetMissionBehavior<PhantomLanceMissionBehavior>();
+                if (lanceBehavior != null &&
+                    lanceBehavior.RegisterCouchedHitAndShouldMaintainStance(attacker, defender))
+                {
+                    colReaction = MeleeCollisionReaction.SlicedThrough;
+                }
+            }
+        }
+
+        public override float CalculateRemainingMomentum(
+            float originalMomentum,
+            in Blow b,
+            in AttackCollisionData collisionData,
+            Agent attacker,
+            Agent victim,
+            in MissionWeapon attackerWeapon,
+            bool isCrushThrough)
+        {
+            if (attacker != null &&
+                attacker.IsDoingPassiveAttack &&
+                IsWieldingPhantomLance(attacker))
+            {
+                return Math.Max(originalMomentum, 1f);
+            }
+
+            return base.CalculateRemainingMomentum(
+                originalMomentum,
+                in b,
+                in collisionData,
+                attacker,
+                victim,
+                in attackerWeapon,
+                isCrushThrough);
         }
 
         public override bool ShouldMissilePassThroughAfterShieldBreak(
@@ -174,7 +282,8 @@ namespace EasternAutocracy
             if (attackerAgent != null &&
                 attackerAgent.IsMainAgent &&
                 attackerWeapon != null &&
-                attackerWeapon.WeaponClass == WeaponClass.ThrowingAxe)
+                (attackerWeapon.WeaponClass == WeaponClass.ThrowingAxe ||
+                 attackerWeapon.WeaponClass == WeaponClass.Javelin))
             {
                 return true;
             }
@@ -229,6 +338,25 @@ namespace EasternAutocracy
                    attackerWeapon.WeaponClass == WeaponClass.TwoHandedMace &&
                    !wielded.IsEmpty &&
                    wielded.Item?.StringId == EarthshakerHammerMissionBehavior.EarthshakerHammerId;
+        }
+
+        private static bool IsWieldingPhantomLance(Agent agent, WeaponComponentData attackerWeapon = null)
+        {
+            if (agent == null || !agent.IsHuman || !agent.IsActive())
+            {
+                return false;
+            }
+
+            MissionWeapon wielded = agent.WieldedWeapon;
+            if (!wielded.IsEmpty && wielded.Item?.StringId == PhantomLanceMissionBehavior.PhantomLanceId)
+            {
+                return true;
+            }
+
+            return attackerWeapon != null &&
+                   attackerWeapon.WeaponClass == WeaponClass.TwoHandedPolearm &&
+                   !wielded.IsEmpty &&
+                   wielded.Item?.StringId == PhantomLanceMissionBehavior.PhantomLanceId;
         }
     }
 }

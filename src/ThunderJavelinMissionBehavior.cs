@@ -13,12 +13,15 @@ namespace EasternAutocracy
     {
         public const string ThunderJavelinId = "ed_thunder_javelin";
 
-        private const int RequiredKillsForCharge = 1;
-        private const int LightningStrikeCount = 5;
+        private const int MaxLightningStrikes = 150;
         private const float LightningRadius = 12f;
-        private const float LightningStaggerInterval = 0.12f;
+        private const float BaseLightningStaggerInterval = 0.12f;
+        private const float MaxBarrageTotalSeconds = 3.8f;
+        private const float MinLightningStaggerInterval = 0.025f;
         private const float VfxLifetimeSeconds = 0.48f;
         private const float StormHoldAfterLastStrikeSeconds = 0.60f;
+        private const int MaxConcurrentActiveLights = 12;
+        private const float MinThunderSoundInterval = 0.07f;
         private const float PrimaryLightningLightRadius = 16f;
         private const float PrimaryLightningLightIntensity = 1500f;
         private const float SecondaryLightningLightRadius = 10f;
@@ -42,6 +45,7 @@ namespace EasternAutocracy
             public ItemObject JavelinItem;
             public EquipmentIndex WeaponSlot;
             public Vec3 LastPosition;
+            public int StrikeCount;
         }
 
         private sealed class PendingStrike
@@ -66,7 +70,6 @@ namespace EasternAutocracy
         }
 
         private readonly Dictionary<int, int> _killChargeByAgent = new Dictionary<int, int>();
-        private readonly HashSet<int> _chargedAgents = new HashSet<int>();
         private readonly Dictionary<int, TrackedMissile> _trackedMissiles = new Dictionary<int, TrackedMissile>();
         private readonly List<PendingStrike> _pendingStrikes = new List<PendingStrike>();
         private readonly List<ActiveVfx> _activeVfx = new List<ActiveVfx>();
@@ -74,6 +77,20 @@ namespace EasternAutocracy
         private readonly Random _rng = new Random();
 
         private bool _isApplyingLightning;
+        private float _soundCooldown;
+
+        public static int ComputeStrikeCount(int meleeKills)
+        {
+            if (meleeKills <= 0)
+            {
+                return 0;
+            }
+            if (meleeKills >= 9)
+            {
+                return MaxLightningStrikes;
+            }
+            return Math.Min(MaxLightningStrikes, 1 << (meleeKills - 1));
+        }
 
         public override void OnAgentRemoved(
             Agent affectedAgent,
@@ -144,10 +161,13 @@ namespace EasternAutocracy
                 shooterAgent.SetWeaponAmountInSlot(weaponIndex, 5, false);
             }
 
-            if (!_chargedAgents.Remove(shooterAgent.Index))
+            if (!_killChargeByAgent.TryGetValue(shooterAgent.Index, out int kills) || kills <= 0)
             {
                 return;
             }
+
+            _killChargeByAgent[shooterAgent.Index] = 0;
+            int strikeCount = ComputeStrikeCount(kills);
 
             int missileIdx = ResolveLaunchedMissileIndex(shooterAgent, forcedMissileIndex);
             if (missileIdx < 0)
@@ -161,14 +181,16 @@ namespace EasternAutocracy
                 Team = shooterAgent.Team,
                 JavelinItem = slotWeapon.Item,
                 WeaponSlot = weaponIndex,
-                LastPosition = position
+                LastPosition = position,
+                StrikeCount = strikeCount
             };
 
             if (shooterAgent.IsMainAgent)
             {
                 _stormSky.BeginPreStrikeDarkening(Mission.Current?.Scene);
-                var msg = new TextObject("{=ed_javelin_thrown_msg}[Thunder God Javelin] Charged javelin thrown! Lightning descends!").ToString();
-                InformationManager.DisplayMessage(new InformationMessage(msg, Color.FromUint(0xFF38BDF8)));
+                TextObject msg = new TextObject("{=ed_javelin_thrown_msg}[Thunder God Javelin] Charged javelin thrown! {STRIKES} lightning strikes descending!");
+                msg.SetTextVariable("STRIKES", strikeCount);
+                InformationManager.DisplayMessage(new InformationMessage(msg.ToString(), Color.FromUint(0xFF38BDF8)));
             }
         }
 
@@ -211,6 +233,11 @@ namespace EasternAutocracy
             if (Mission.Current == null)
             {
                 return;
+            }
+
+            if (_soundCooldown > 0f)
+            {
+                _soundCooldown = Math.Max(0f, _soundCooldown - dt);
             }
 
             if (_trackedMissiles.Count > 0)
@@ -266,40 +293,32 @@ namespace EasternAutocracy
             _pendingStrikes.Clear();
             _trackedMissiles.Clear();
             _killChargeByAgent.Clear();
-            _chargedAgents.Clear();
+            _soundCooldown = 0f;
             base.OnEndMission();
         }
 
         private void AddChargeForAgent(Agent agent)
         {
             int idx = agent.Index;
-            if (_chargedAgents.Contains(idx))
-            {
-                return;
-            }
-
             _killChargeByAgent.TryGetValue(idx, out int count);
             count++;
+            _killChargeByAgent[idx] = count;
 
-            if (count >= RequiredKillsForCharge)
+            int strikes = ComputeStrikeCount(count);
+            if (agent.IsMainAgent)
             {
-                _killChargeByAgent[idx] = 0;
-                _chargedAgents.Add(idx);
-
-                if (agent.IsMainAgent)
+                if (strikes >= MaxLightningStrikes)
                 {
-                    var readyMsg = new TextObject("{=ed_javelin_charge_ready_msg}[Thunder God Javelin] Charge ready (1/1)! Next throw calls 5 lightning strikes!").ToString();
-                    InformationManager.DisplayMessage(new InformationMessage(readyMsg, Color.FromUint(0xFF38BDF8)));
+                    TextObject readyMsg = new TextObject("{=ed_javelin_charge_ready_msg}[Thunder God Javelin] Max lightning charge ({COUNT} kills -> {STRIKES} strikes)! Next throw unleashes the full storm!");
+                    readyMsg.SetTextVariable("COUNT", count);
+                    readyMsg.SetTextVariable("STRIKES", strikes);
+                    InformationManager.DisplayMessage(new InformationMessage(readyMsg.ToString(), Color.FromUint(0xFF38BDF8)));
                 }
-            }
-            else
-            {
-                _killChargeByAgent[idx] = count;
-
-                if (agent.IsMainAgent)
+                else
                 {
-                    TextObject progressMsg = new TextObject("{=ed_javelin_charge_progress_msg}[Thunder God Javelin] Lightning charge: {COUNT}/1");
+                    TextObject progressMsg = new TextObject("{=ed_javelin_charge_progress_msg}[Thunder God Javelin] Lightning charge: {COUNT} kills -> {STRIKES} strikes!");
                     progressMsg.SetTextVariable("COUNT", count);
+                    progressMsg.SetTextVariable("STRIKES", strikes);
                     InformationManager.DisplayMessage(new InformationMessage(progressMsg.ToString(), Color.FromUint(0xFF7DD3FC)));
                 }
             }
@@ -344,21 +363,27 @@ namespace EasternAutocracy
                     return;
                 }
 
-                List<Agent> enemies = FindSortedNearbyEnemies(impactPos, LightningRadius, tracked.Team);
-                int uniqueTargets = Math.Min(LightningStrikeCount, enemies.Count);
+                int strikeCount = Math.Max(1, Math.Min(MaxLightningStrikes, tracked.StrikeCount));
+                float stagger = strikeCount <= 8
+                    ? BaseLightningStaggerInterval
+                    : Math.Max(MinLightningStaggerInterval, Math.Min(0.10f, MaxBarrageTotalSeconds / strikeCount));
 
-                for (int i = 0; i < LightningStrikeCount; i++)
+                List<Agent> enemies = FindSortedNearbyEnemies(impactPos, LightningRadius, tracked.Team);
+                int uniqueTargets = Math.Min(strikeCount, enemies.Count);
+                float maxSpread = Math.Max(4.5f, LightningRadius * 0.85f);
+
+                for (int i = 0; i < strikeCount; i++)
                 {
                     Agent target = enemies.Count > 0 ? enemies[i % enemies.Count] : null;
-                    float angle = (float)(i * (2.0 * Math.PI / LightningStrikeCount) + _rng.NextDouble() * 0.45);
-                    float dist = 2.0f + (float)_rng.NextDouble() * 4.5f;
+                    float angle = (float)(i * (2.0 * Math.PI / Math.Max(1, strikeCount)) + _rng.NextDouble() * 0.65);
+                    float dist = 1.2f + (float)_rng.NextDouble() * (maxSpread - 1.2f);
                     Vec3 fallbackPos = target != null
                         ? target.Position
                         : impactPos + new Vec3((float)Math.Cos(angle) * dist, (float)Math.Sin(angle) * dist, 0f);
 
                     _pendingStrikes.Add(new PendingStrike
                     {
-                        DelayRemaining = i * LightningStaggerInterval,
+                        DelayRemaining = i * stagger,
                         Shooter = tracked.Shooter,
                         Team = tracked.Team,
                         JavelinItem = tracked.JavelinItem,
@@ -372,10 +397,11 @@ namespace EasternAutocracy
 
                 if (tracked.Shooter != null && tracked.Shooter.IsMainAgent)
                 {
-                    float stormHoldSeconds = Math.Max(0f, (LightningStrikeCount - 1) * LightningStaggerInterval) + StormHoldAfterLastStrikeSeconds;
+                    float stormHoldSeconds = Math.Max(0f, (strikeCount - 1) * stagger) + StormHoldAfterLastStrikeSeconds;
                     _stormSky.ExtendStormHold(Mission.Current?.Scene, stormHoldSeconds);
 
-                    TextObject stormMsg = new TextObject("{=ed_javelin_storm_msg}[Thunder God Javelin] Fivefold thunderbolt! 5 lightning strikes unleashed ({HITS} enemies hit)!");
+                    TextObject stormMsg = new TextObject("{=ed_javelin_storm_msg}[Thunder God Javelin] Heavenly judgment! {STRIKES} lightning strikes unleashed ({HITS} enemies hit)!");
+                    stormMsg.SetTextVariable("STRIKES", strikeCount);
                     stormMsg.SetTextVariable("HITS", uniqueTargets);
                     InformationManager.DisplayMessage(new InformationMessage(stormMsg.ToString(), Color.FromUint(0xFF38BDF8)));
                 }
@@ -486,39 +512,42 @@ namespace EasternAutocracy
                     TrySpawnCustomMeshEntity(scene, ImpactRingAssetName, groundFrame);
                 }
 
-                // Dynamic electric cyan flash light (always active even before Modding Kit import).
-                try
+                // Dynamic electric cyan flash light (capped so large storms stay smooth).
+                if (CountActiveLights() < MaxConcurrentActiveLights)
                 {
-                    GameEntity lightEntity = GameEntity.CreateEmpty(scene, true, false, false);
-                    if (lightEntity != null)
+                    try
                     {
-                        MatrixFrame lightFrame = new MatrixFrame(Mat3.Identity, groundPos + new Vec3(0f, 0f, 2.5f));
-                        lightEntity.SetFrame(ref lightFrame, true);
-
-                        float lightRadius = strikeOrder == 0 ? PrimaryLightningLightRadius : SecondaryLightningLightRadius;
-                        float lightIntensity = strikeOrder == 0 ? PrimaryLightningLightIntensity : SecondaryLightningLightIntensity;
-
-                        Light flash = Light.CreatePointLight(lightRadius);
-                        if (flash != null)
+                        GameEntity lightEntity = GameEntity.CreateEmpty(scene, true, false, false);
+                        if (lightEntity != null)
                         {
-                            flash.LightColor = new Vec3(0.32f, 0.78f, 1.0f);
-                            flash.Intensity = lightIntensity;
-                            flash.ShadowEnabled = false;
-                            lightEntity.AddLight(flash);
+                            MatrixFrame lightFrame = new MatrixFrame(Mat3.Identity, groundPos + new Vec3(0f, 0f, 2.5f));
+                            lightEntity.SetFrame(ref lightFrame, true);
+
+                            float lightRadius = strikeOrder == 0 ? PrimaryLightningLightRadius : SecondaryLightningLightRadius;
+                            float lightIntensity = strikeOrder == 0 ? PrimaryLightningLightIntensity : SecondaryLightningLightIntensity;
+
+                            Light flash = Light.CreatePointLight(lightRadius);
+                            if (flash != null)
+                            {
+                                flash.LightColor = new Vec3(0.32f, 0.78f, 1.0f);
+                                flash.Intensity = lightIntensity;
+                                flash.ShadowEnabled = false;
+                                lightEntity.AddLight(flash);
+                            }
+
+                            _activeVfx.Add(new ActiveVfx
+                            {
+                                Entity = lightEntity,
+                                Light = flash,
+                                BaseIntensity = lightIntensity,
+                                RemainingTime = VfxLifetimeSeconds
+                            });
                         }
-
-                        _activeVfx.Add(new ActiveVfx
-                        {
-                            Entity = lightEntity,
-                            Light = flash,
-                            BaseIntensity = lightIntensity,
-                            RemainingTime = VfxLifetimeSeconds
-                        });
                     }
-                }
-                catch
-                {
-                    // Ignore transient engine light errors.
+                    catch
+                    {
+                        // Ignore transient engine light errors.
+                    }
                 }
 
                 // Native particle bursts for instant spark + shockwave dust feedback.
@@ -533,20 +562,37 @@ namespace EasternAutocracy
                 }
             }
 
-            try
+            if (_soundCooldown <= 0f)
             {
-                Mission.Current.MakeSound(
-                    CombatSoundContainer.SoundCodeMissionCombatBoulderHigh,
-                    groundPos + new Vec3(0f, 0f, 1.0f),
-                    false,
-                    true,
-                    -1,
-                    -1);
+                _soundCooldown = MinThunderSoundInterval;
+                try
+                {
+                    Mission.Current.MakeSound(
+                        CombatSoundContainer.SoundCodeMissionCombatBoulderHigh,
+                        groundPos + new Vec3(0f, 0f, 1.0f),
+                        false,
+                        true,
+                        -1,
+                        -1);
+                }
+                catch
+                {
+                    // Ignore sound errors on headless/muted runs.
+                }
             }
-            catch
+        }
+
+        private int CountActiveLights()
+        {
+            int count = 0;
+            for (int i = 0; i < _activeVfx.Count; i++)
             {
-                // Ignore sound errors on headless/muted runs.
+                if (_activeVfx[i].Light != null)
+                {
+                    count++;
+                }
             }
+            return count;
         }
 
         private void TrySpawnCustomMeshEntity(Scene scene, string assetName, MatrixFrame frame)

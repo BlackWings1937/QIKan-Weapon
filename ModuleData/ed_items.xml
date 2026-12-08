@@ -146,4 +146,52 @@
 			</Weapon>
 		</ItemComponent>
 	</Item>
+	<CraftedItem
+		id="ed_phantom_command_lance"
+		name="{=ed_item_phantom_lance}Phantom Command Lance"
+		crafting_template="TwoHandedPolearm"
+		is_merchandise="false"
+		culture="Culture.khuzait"
+		modifier_group="polearm">
+		<Pieces>
+			<Piece
+				id="spear_blade_5"
+				Type="Blade"
+				scale_factor="110" />
+			<Piece
+				id="spear_banner_17"
+				Type="Guard"
+				scale_factor="100" />
+			<Piece
+				id="spear_handle_19"
+				Type="Handle"
+				scale_factor="110" />
+			<Piece
+				id="spear_pommel_12"
+				Type="Pommel"
+				scale_factor="105" />
+		</Pieces>
+	</CraftedItem>
+	<CraftedItem
+		id="ed_phantom_lance_missile"
+		name="{=ed_item_phantom_lance_missile}Phantom Command Lance"
+		crafting_template="Javelin"
+		is_merchandise="false"
+		culture="Culture.khuzait"
+		modifier_group="spear_dart_throwing">
+		<Pieces>
+			<Piece
+				id="spear_blade_42"
+				Type="Blade"
+				scale_factor="110" />
+			<Piece
+				id="default_polearm_guard"
+				Type="Guard"
+				scale_factor="100" />
+			<Piece
+				id="spear_handle_11"
+				Type="Handle"
+				scale_factor="110" />
+		</Pieces>
+	</CraftedItem>
 </Items>

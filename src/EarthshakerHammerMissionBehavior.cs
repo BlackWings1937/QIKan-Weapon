@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
+using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
@@ -24,6 +25,9 @@ namespace EasternAutocracy
         private const float OverheadSpawnHeight = 4.5f;
         private const float Gravity = 9.81f;
         private const float VfxLifetimeSeconds = 0.28f;
+
+        private static readonly ActionIndexCache KnockDownFallbackAction =
+            ActionIndexCache.Create("act_strike_fall_back_heavy_back_rise");
 
         private sealed class HammerState
         {
@@ -49,9 +53,29 @@ namespace EasternAutocracy
             public float RemainingTime;
         }
 
+        private sealed class PendingKnockdown
+        {
+            public Agent Victim;
+            public Agent Attacker;
+            public BlowWeaponRecord WeaponRecord;
+            public int WeaponSlot;
+            public Vec3 PushDir;
+            public int Damage;
+            public bool IsBlockedCrush;
+            public int TicksRemaining;
+        }
+
+        private sealed class PendingFallbackCheck
+        {
+            public Agent Victim;
+            public int TicksRemaining;
+        }
+
         private readonly Dictionary<int, HammerState> _statesByAgent = new Dictionary<int, HammerState>();
         private readonly List<PendingBarrageShot> _pendingShots = new List<PendingBarrageShot>();
         private readonly List<ActiveVfx> _activeVfx = new List<ActiveVfx>();
+        private readonly List<PendingKnockdown> _pendingKnockdowns = new List<PendingKnockdown>();
+        private readonly List<PendingFallbackCheck> _pendingFallbackChecks = new List<PendingFallbackCheck>();
         private readonly HashSet<int> _summonedFirePotIndices = new HashSet<int>();
         private readonly Random _rng = new Random();
 
@@ -77,6 +101,8 @@ namespace EasternAutocracy
             try
             {
                 TickStateTransitions(dt);
+                TickPendingKnockdowns();
+                TickFallbackKnockdownChecks();
                 TickPendingBarrageShots(dt);
                 TickActiveVfx(dt);
             }
@@ -98,6 +124,8 @@ namespace EasternAutocracy
             CleanupAllVfx();
             _statesByAgent.Clear();
             _pendingShots.Clear();
+            _pendingKnockdowns.Clear();
+            _pendingFallbackChecks.Clear();
             _summonedFirePotIndices.Clear();
             base.OnEndMission();
         }
@@ -179,25 +207,51 @@ namespace EasternAutocracy
             {
                 return;
             }
+            if (!affectedAgent.IsActive() || affectedAgent.Health <= 0f)
+            {
+                return;
+            }
 
             try
             {
-                // Attacker wielding Earthshaker Hammer (melee): 100% guard/shield crush + knockdown.
-                if (blow.WeaponRecord.IsMissile || !IsWieldingEarthshakerHammer(affectorAgent))
+                // Attacker wielding Earthshaker Hammer (melee): shatter shield + unconditional 1-tick deferred knockdown/dismount.
+                if (blow.WeaponRecord.IsMissile ||
+                    !IsWieldingEarthshakerHammer(affectorAgent) ||
+                    !affectedAgent.IsEnemyOf(affectorAgent))
                 {
                     return;
                 }
 
-                if (isBlocked)
+                if (isBlocked && collisionData.AttackBlockedWithShield)
                 {
-                    if (collisionData.AttackBlockedWithShield)
-                    {
-                        ShatterDefenderShield(affectedAgent);
-                    }
-
-                    int crushDamage = Math.Max(70, (int)Math.Round(blow.BaseMagnitude * 0.85f));
-                    ApplyCrushThroughBlow(affectedAgent, affectorAgent, in blow, in collisionData, crushDamage);
+                    ShatterDefenderShield(affectedAgent);
                 }
+
+                Vec3 pushDir = affectedAgent.Position - affectorAgent.Position;
+                pushDir.z = 0f;
+                if (pushDir.LengthSquared < 0.0001f)
+                {
+                    pushDir = affectorAgent.LookDirection;
+                    pushDir.z = 0f;
+                }
+                if (pushDir.LengthSquared < 0.0001f)
+                {
+                    pushDir = Vec3.Forward;
+                }
+                pushDir.Normalize();
+
+                int damage = isBlocked
+                    ? Math.Max(70, (int)Math.Round(blow.BaseMagnitude * 0.85f))
+                    : 1;
+
+                EnqueuePendingKnockdown(
+                    affectedAgent,
+                    affectorAgent,
+                    blow.WeaponRecord,
+                    collisionData.AffectorWeaponSlotOrMissileIndex,
+                    pushDir,
+                    damage,
+                    isBlocked);
             }
             catch
             {
@@ -211,8 +265,21 @@ namespace EasternAutocracy
             if (main != null && main.IsActive() && main.IsHuman)
             {
                 HammerState mainState = GetOrCreateState(main.Index);
-                UpdateAgentWeaponAndBashState(main, mainState);
-                UpdateMainAgentChargedAura(main, mainState.IsCharged && IsWieldingEarthshakerHammer(main), dt);
+                bool wieldingHammer = IsWieldingEarthshakerHammer(main);
+                UpdateMainAgentChargedAura(main, mainState.IsCharged && wieldingHammer, dt);
+
+                if (dt > 0f && !Mission.Current.IsMissionEnding && wieldingHammer)
+                {
+                    IInputContext input = Mission.Current.InputManager;
+                    if (input != null &&
+                        mainState.IsCharged &&
+                        input.IsKeyDown(InputKey.RightMouseButton) &&
+                        input.IsKeyPressed(InputKey.E))
+                    {
+                        ConsumeCharge(mainState);
+                        ScheduleFirePotBarrage(main);
+                    }
+                }
             }
             else
             {
@@ -491,92 +558,276 @@ namespace EasternAutocracy
             }
         }
 
-        private void ApplyCrushThroughBlow(
-            Agent affectedAgent,
-            Agent affectorAgent,
-            in Blow sourceBlow,
-            in AttackCollisionData sourceCollision,
-            int damage)
+        private void EnqueuePendingKnockdown(
+            Agent victim,
+            Agent attacker,
+            BlowWeaponRecord weaponRecord,
+            int weaponSlot,
+            Vec3 pushDir,
+            int damage,
+            bool isBlockedCrush)
         {
-            if (affectedAgent == null || affectedAgent.Health <= 0f || !affectedAgent.IsActive())
+            for (int i = 0; i < _pendingKnockdowns.Count; i++)
+            {
+                PendingKnockdown existing = _pendingKnockdowns[i];
+                if (existing.Victim != null && existing.Victim.Index == victim.Index)
+                {
+                    existing.Attacker = attacker;
+                    existing.WeaponRecord = weaponRecord;
+                    existing.WeaponSlot = weaponSlot;
+                    existing.PushDir = pushDir;
+                    existing.TicksRemaining = 1;
+                    if (isBlockedCrush)
+                    {
+                        existing.IsBlockedCrush = true;
+                    }
+                    if (damage > existing.Damage)
+                    {
+                        existing.Damage = damage;
+                    }
+                    return;
+                }
+            }
+
+            _pendingKnockdowns.Add(new PendingKnockdown
+            {
+                Victim = victim,
+                Attacker = attacker,
+                WeaponRecord = weaponRecord,
+                WeaponSlot = weaponSlot,
+                PushDir = pushDir,
+                Damage = damage,
+                IsBlockedCrush = isBlockedCrush,
+                TicksRemaining = 1
+            });
+        }
+
+        private void TickPendingKnockdowns()
+        {
+            for (int i = _pendingKnockdowns.Count - 1; i >= 0; i--)
+            {
+                PendingKnockdown pending = _pendingKnockdowns[i];
+                pending.TicksRemaining--;
+                if (pending.TicksRemaining > 0)
+                {
+                    continue;
+                }
+
+                _pendingKnockdowns.RemoveAt(i);
+                Agent victim = pending.Victim;
+                if (victim == null || !victim.IsActive() || victim.Health <= 0f)
+                {
+                    continue;
+                }
+
+                if (!pending.IsBlockedCrush)
+                {
+                    if (!victim.HasMount && IsAgentKnockedDown(victim))
+                    {
+                        continue;
+                    }
+                }
+
+                ApplyGuaranteedKnockdownOrDismountBlow(pending);
+            }
+        }
+
+        private void TickFallbackKnockdownChecks()
+        {
+            for (int i = _pendingFallbackChecks.Count - 1; i >= 0; i--)
+            {
+                PendingFallbackCheck check = _pendingFallbackChecks[i];
+                check.TicksRemaining--;
+                if (check.TicksRemaining > 0)
+                {
+                    continue;
+                }
+
+                _pendingFallbackChecks.RemoveAt(i);
+                Agent victim = check.Victim;
+                if (victim != null &&
+                    victim.IsActive() &&
+                    victim.Health > 0f &&
+                    !victim.HasMount &&
+                    !IsAgentKnockedDown(victim))
+                {
+                    victim.SetActionChannel(0, in KnockDownFallbackAction, ignorePriority: true);
+                }
+            }
+        }
+
+        private void ApplyGuaranteedKnockdownOrDismountBlow(PendingKnockdown pending)
+        {
+            Agent victim = pending.Victim;
+            Agent attacker = pending.Attacker;
+            if (victim == null || !victim.IsActive() || victim.Health <= 0f)
             {
                 return;
             }
 
+            int attackerIndex = attacker != null ? attacker.Index : -1;
+            Vec3 hitPos = victim.Position + new Vec3(0f, 0f, 1.1f);
+            int inflictedDamage = Math.Max(1, pending.Damage);
+            float baseMagnitude = Math.Max(80f, inflictedDamage);
+
             _isApplyingInternalBlow = true;
             try
             {
-                BlowFlags flags = BlowFlags.CrushThrough | BlowFlags.KnockBack;
-                flags |= affectedAgent.HasMount ? BlowFlags.CanDismount : BlowFlags.KnockDown;
-
-                Blow crushBlow = new Blow(affectorAgent.Index)
+                if (victim.HasMount)
                 {
-                    WeaponRecord = sourceBlow.WeaponRecord,
-                    DamageType = DamageTypes.Blunt,
-                    BaseMagnitude = damage,
-                    InflictedDamage = damage,
-                    SelfInflictedDamage = 0,
-                    DamagedPercentage = 1f,
-                    AbsorbedByArmor = 0f,
-                    GlobalPosition = sourceBlow.GlobalPosition,
-                    Direction = sourceBlow.Direction,
-                    SwingDirection = sourceBlow.SwingDirection,
-                    VictimBodyPart = sourceBlow.VictimBodyPart,
-                    BoneIndex = sourceBlow.BoneIndex,
-                    StrikeType = sourceBlow.StrikeType,
-                    AttackType = AgentAttackType.Standard,
-                    BlowFlag = flags,
-                    DefenderStunPeriod = 0.8f,
-                    AttackerStunPeriod = 0f,
-                    NoIgnore = true,
-                    DamageCalculated = true
-                };
+                    BlowFlags dismountFlags = BlowFlags.CrushThrough | BlowFlags.KnockBack | BlowFlags.CanDismount;
+                    if (!pending.IsBlockedCrush)
+                    {
+                        dismountFlags |= BlowFlags.NoSound;
+                    }
 
-                AttackCollisionData col = AttackCollisionData.GetAttackCollisionDataForDebugPurpose(
-                    _attackBlockedWithShield: false,
-                    _correctSideShieldBlock: false,
-                    _isAlternativeAttack: false,
-                    _isColliderAgent: true,
-                    _collidedWithShieldOnBack: false,
-                    _isMissile: false,
-                    _isMissileBlockedWithWeapon: false,
-                    _missileHasPhysics: false,
-                    _entityExists: false,
-                    _thrustTipHit: false,
-                    _missileGoneUnderWater: false,
-                    _missileGoneOutOfBorder: false,
-                    collisionResult: CombatCollisionResult.StrikeAgent,
-                    affectorWeaponSlotOrMissileIndex: sourceCollision.AffectorWeaponSlotOrMissileIndex,
-                    StrikeType: (int)StrikeType.Swing,
-                    DamageType: (int)DamageTypes.Blunt,
-                    CollisionBoneIndex: sourceCollision.CollisionBoneIndex,
-                    VictimHitBodyPart: sourceCollision.VictimHitBodyPart,
-                    AttackBoneIndex: -1,
-                    AttackDirection: affectorAgent.AttackDirection,
-                    PhysicsMaterialIndex: -1,
-                    CollisionHitResultFlags: CombatHitResultFlags.NormalHit,
-                    AttackProgress: 0.7f,
-                    CollisionDistanceOnWeapon: sourceCollision.CollisionDistanceOnWeapon,
-                    AttackerStunPeriod: 0f,
-                    DefenderStunPeriod: 0.8f,
-                    MissileTotalDamage: 0f,
-                    MissileInitialSpeed: 0f,
-                    ChargeVelocity: 0f,
-                    FallSpeed: 0f,
-                    WeaponRotUp: sourceCollision.WeaponRotUp,
-                    _weaponBlowDir: sourceCollision.WeaponBlowDir,
-                    CollisionGlobalPosition: sourceBlow.GlobalPosition,
-                    MissileVelocity: Vec3.Zero,
-                    MissileStartingPosition: Vec3.Zero,
-                    VictimAgentCurVelocity: sourceCollision.VictimAgentCurVelocity,
-                    GroundNormal: Vec3.Up);
+                    Blow dismountBlow = new Blow(attackerIndex)
+                    {
+                        WeaponRecord = pending.WeaponRecord,
+                        DamageType = DamageTypes.Blunt,
+                        BaseMagnitude = baseMagnitude,
+                        InflictedDamage = inflictedDamage,
+                        SelfInflictedDamage = 0,
+                        DamagedPercentage = 1f,
+                        AbsorbedByArmor = 0f,
+                        GlobalPosition = hitPos,
+                        Direction = pending.PushDir,
+                        SwingDirection = pending.PushDir,
+                        VictimBodyPart = BoneBodyPartType.Chest,
+                        BoneIndex = 0,
+                        StrikeType = StrikeType.Swing,
+                        AttackType = AgentAttackType.Standard,
+                        BlowFlag = dismountFlags,
+                        DefenderStunPeriod = 0.8f,
+                        AttackerStunPeriod = 0f,
+                        NoIgnore = true,
+                        DamageCalculated = true
+                    };
 
-                affectedAgent.RegisterBlow(crushBlow, in col);
+                    AttackCollisionData col = AttackCollisionData.GetAttackCollisionDataForDebugPurpose(
+                        _attackBlockedWithShield: false,
+                        _correctSideShieldBlock: false,
+                        _isAlternativeAttack: false,
+                        _isColliderAgent: true,
+                        _collidedWithShieldOnBack: false,
+                        _isMissile: false,
+                        _isMissileBlockedWithWeapon: false,
+                        _missileHasPhysics: false,
+                        _entityExists: false,
+                        _thrustTipHit: false,
+                        _missileGoneUnderWater: false,
+                        _missileGoneOutOfBorder: false,
+                        collisionResult: CombatCollisionResult.StrikeAgent,
+                        affectorWeaponSlotOrMissileIndex: pending.WeaponSlot,
+                        StrikeType: (int)StrikeType.Swing,
+                        DamageType: (int)DamageTypes.Blunt,
+                        CollisionBoneIndex: 0,
+                        VictimHitBodyPart: BoneBodyPartType.Chest,
+                        AttackBoneIndex: -1,
+                        AttackDirection: Agent.UsageDirection.AttackDown,
+                        PhysicsMaterialIndex: -1,
+                        CollisionHitResultFlags: CombatHitResultFlags.NormalHit,
+                        AttackProgress: 0.7f,
+                        CollisionDistanceOnWeapon: 0f,
+                        AttackerStunPeriod: 0f,
+                        DefenderStunPeriod: 0.8f,
+                        MissileTotalDamage: 0f,
+                        MissileInitialSpeed: 0f,
+                        ChargeVelocity: 0f,
+                        FallSpeed: 0f,
+                        WeaponRotUp: Vec3.Up,
+                        _weaponBlowDir: pending.PushDir,
+                        CollisionGlobalPosition: hitPos,
+                        MissileVelocity: Vec3.Zero,
+                        MissileStartingPosition: Vec3.Zero,
+                        VictimAgentCurVelocity: victim.Velocity,
+                        GroundNormal: Vec3.Up);
 
-                if (affectorAgent.IsMainAgent)
+                    victim.RegisterBlow(dismountBlow, in col);
+                }
+                else
+                {
+                    BlowFlags knockdownFlags = BlowFlags.KnockBack | BlowFlags.KnockDown;
+                    if (!pending.IsBlockedCrush)
+                    {
+                        knockdownFlags |= BlowFlags.NoSound;
+                    }
+
+                    Blow knockdownBlow = new Blow(attackerIndex)
+                    {
+                        WeaponRecord = pending.WeaponRecord,
+                        DamageType = DamageTypes.Blunt,
+                        BaseMagnitude = baseMagnitude,
+                        InflictedDamage = inflictedDamage,
+                        SelfInflictedDamage = 0,
+                        DamagedPercentage = 1f,
+                        AbsorbedByArmor = 0f,
+                        GlobalPosition = hitPos,
+                        Direction = pending.PushDir,
+                        SwingDirection = pending.PushDir,
+                        VictimBodyPart = BoneBodyPartType.Chest,
+                        BoneIndex = 0,
+                        StrikeType = StrikeType.Invalid,
+                        AttackType = AgentAttackType.Collision,
+                        BlowFlag = knockdownFlags,
+                        DefenderStunPeriod = 0.8f,
+                        AttackerStunPeriod = 0f,
+                        NoIgnore = true,
+                        DamageCalculated = true
+                    };
+
+                    AttackCollisionData col = AttackCollisionData.GetAttackCollisionDataForDebugPurpose(
+                        _attackBlockedWithShield: false,
+                        _correctSideShieldBlock: false,
+                        _isAlternativeAttack: false,
+                        _isColliderAgent: true,
+                        _collidedWithShieldOnBack: false,
+                        _isMissile: false,
+                        _isMissileBlockedWithWeapon: false,
+                        _missileHasPhysics: false,
+                        _entityExists: false,
+                        _thrustTipHit: false,
+                        _missileGoneUnderWater: false,
+                        _missileGoneOutOfBorder: false,
+                        collisionResult: CombatCollisionResult.StrikeAgent,
+                        affectorWeaponSlotOrMissileIndex: pending.WeaponSlot,
+                        StrikeType: (int)StrikeType.Invalid,
+                        DamageType: (int)DamageTypes.Blunt,
+                        CollisionBoneIndex: 0,
+                        VictimHitBodyPart: BoneBodyPartType.Chest,
+                        AttackBoneIndex: -1,
+                        AttackDirection: Agent.UsageDirection.AttackDown,
+                        PhysicsMaterialIndex: -1,
+                        CollisionHitResultFlags: CombatHitResultFlags.NormalHit,
+                        AttackProgress: 0.7f,
+                        CollisionDistanceOnWeapon: 0f,
+                        AttackerStunPeriod: 0f,
+                        DefenderStunPeriod: 0.8f,
+                        MissileTotalDamage: 0f,
+                        MissileInitialSpeed: 0f,
+                        ChargeVelocity: 12f,
+                        FallSpeed: 0f,
+                        WeaponRotUp: Vec3.Up,
+                        _weaponBlowDir: pending.PushDir,
+                        CollisionGlobalPosition: hitPos,
+                        MissileVelocity: Vec3.Zero,
+                        MissileStartingPosition: Vec3.Zero,
+                        VictimAgentCurVelocity: victim.Velocity,
+                        GroundNormal: Vec3.Up);
+
+                    victim.RegisterBlow(knockdownBlow, in col);
+
+                    _pendingFallbackChecks.Add(new PendingFallbackCheck
+                    {
+                        Victim = victim,
+                        TicksRemaining = 1
+                    });
+                }
+
+                if (pending.IsBlockedCrush && attacker != null && attacker.IsMainAgent)
                 {
                     TextObject msg = new TextObject("{=ed_hammer_crush_msg}[Earthshaker Great Hammer] Guard crushed! ({DMG} dmg)");
-                    msg.SetTextVariable("DMG", damage);
+                    msg.SetTextVariable("DMG", inflictedDamage);
                     InformationManager.DisplayMessage(new InformationMessage(msg.ToString(), Color.FromUint(0xFFF59E0B)));
                 }
             }
@@ -584,6 +835,17 @@ namespace EasternAutocracy
             {
                 _isApplyingInternalBlow = false;
             }
+        }
+
+        private static bool IsAgentKnockedDown(Agent agent)
+        {
+            if (agent == null || !agent.IsActive())
+            {
+                return false;
+            }
+            Agent.ActionCodeType a0 = agent.GetCurrentActionType(0);
+            return a0 == Agent.ActionCodeType.Fall ||
+                   (a0 >= Agent.ActionCodeType.FallAllBegin && a0 <= Agent.ActionCodeType.FallAllEnd);
         }
 
         private static void ShatterDefenderShield(Agent defender)
@@ -758,7 +1020,7 @@ namespace EasternAutocracy
         {
             if (agent != null && agent.IsMainAgent)
             {
-                var msg = new TextObject("{=ed_hammer_block_ready_msg}[Earthshaker Great Hammer] Earthshaker charged (3/3)! Weapon bash (E while blocking) to rain 5 fire catapult shells 1-3m ahead!").ToString();
+                var msg = new TextObject("{=ed_hammer_block_ready_msg}[Earthshaker Great Hammer] Earthshaker charged (3/3)! Hold Right Mouse + press E to rain 5 fire catapult shells 1-3m ahead!").ToString();
                 InformationManager.DisplayMessage(new InformationMessage(msg, Color.FromUint(0xFFF97316)));
             }
         }

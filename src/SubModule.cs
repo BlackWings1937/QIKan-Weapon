@@ -14,6 +14,8 @@ namespace EasternAutocracy
             {
                 campaignStarter.AddModel(new BloodthirstyAxeDamageModel());
                 campaignStarter.AddBehavior(new EasternAutocracyBehavior());
+                campaignStarter.AddBehavior(new PeacetimeWagerBattleBehavior());
+                campaignStarter.AddBehavior(new PrisonerLordRecruitBehavior());
             }
         }
 
@@ -26,6 +28,8 @@ namespace EasternAutocracy
                 mission.AddMissionBehavior(new BloodthirstyAxeMissionBehavior());
                 mission.AddMissionBehavior(new ThunderJavelinMissionBehavior());
                 mission.AddMissionBehavior(new EarthshakerHammerMissionBehavior());
+                mission.AddMissionBehavior(new PhantomLanceMissionBehavior());
+                mission.AddMissionBehavior(new SkillCrosshairMissionView());
             }
         }
     }

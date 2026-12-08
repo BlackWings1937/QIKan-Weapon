@@ -1,0 +1,60 @@
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
+      <Children>
+
+        <!-- Bloodthirsty Greataxe: Horizontal Fan Aiming Crosshair -->
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="220" SuggestedHeight="80" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="@IsAxeCrosshairVisible" IsDisabled="true">
+          <Children>
+            <!-- Center Dot -->
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="6" SuggestedHeight="6" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#FBBF24FF" />
+            <!-- Crosshair Arms -->
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="14" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="-15" Sprite="BlankWhiteSquare_9" Color="#F59E0BE8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="14" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="15" Sprite="BlankWhiteSquare_9" Color="#F59E0BE8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="-15" Sprite="BlankWhiteSquare_9" Color="#F59E0BE8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="15" Sprite="BlankWhiteSquare_9" Color="#F59E0BE8" />
+            <!-- Horizontal Fan Spread Bar & Ticks -->
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#F59E0B78" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="18" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="-80" Sprite="BlankWhiteSquare_9" Color="#FBBF24FF" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="12" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="-72" Sprite="BlankWhiteSquare_9" Color="#F59E0BE8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="12" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="-36" Sprite="BlankWhiteSquare_9" Color="#F59E0BE8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="12" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="36" Sprite="BlankWhiteSquare_9" Color="#F59E0BE8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="12" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="72" Sprite="BlankWhiteSquare_9" Color="#F59E0BE8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="18" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="80" Sprite="BlankWhiteSquare_9" Color="#FBBF24FF" />
+          </Children>
+        </Widget>
+
+        <!-- Phantom Command Lance: Vertical Spread Aiming Crosshair -->
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="120" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="@IsLanceCrosshairVisible" IsDisabled="true">
+          <Children>
+            <!-- Center Dot -->
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="6" SuggestedHeight="6" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#E0F2FEFF" />
+            <!-- Horizontal Center Wings -->
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="-16" Sprite="BlankWhiteSquare_9" Color="#38BDF8F0" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="16" Sprite="BlankWhiteSquare_9" Color="#38BDF8F0" />
+            <!-- Vertical Spread Spine & Evenly Distributed Interval Ticks -->
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="90" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#38BDF880" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="-45" Sprite="BlankWhiteSquare_9" Color="#E0F2FEFF" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="-30" Sprite="BlankWhiteSquare_9" Color="#38BDF8E8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="-15" Sprite="BlankWhiteSquare_9" Color="#38BDF8E8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="15" Sprite="BlankWhiteSquare_9" Color="#38BDF8E8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="30" Sprite="BlankWhiteSquare_9" Color="#38BDF8E8" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="45" Sprite="BlankWhiteSquare_9" Color="#E0F2FEFF" />
+          </Children>
+        </Widget>
+
+        <!-- Phantom Command Lance: Small Idle / Uncharged Aiming Crosshair -->
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="28" SuggestedHeight="28" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="@IsLanceIdleCrosshairVisible" IsDisabled="true">
+          <Children>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="5" SuggestedHeight="5" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#E0F2FEFF" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="5" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="-8" Sprite="BlankWhiteSquare_9" Color="#38BDF8CC" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="5" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="8" Sprite="BlankWhiteSquare_9" Color="#38BDF8CC" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="5" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="-8" Sprite="BlankWhiteSquare_9" Color="#38BDF8CC" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="5" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="8" Sprite="BlankWhiteSquare_9" Color="#38BDF8CC" />
+          </Children>
+        </Widget>
+
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

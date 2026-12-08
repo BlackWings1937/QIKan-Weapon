@@ -20,6 +20,7 @@ namespace EasternAutocracy
         private bool _playerStarterGrantedV2;
         private bool _playerThunderJavelinGranted;
         private bool _playerEarthshakerHammerGranted;
+        private bool _playerPhantomLanceGranted;
 
         public override void RegisterEvents()
         {
@@ -35,6 +36,7 @@ namespace EasternAutocracy
             dataStore.SyncData("_ed_playerStarterGrantedV2", ref _playerStarterGrantedV2);
             dataStore.SyncData("_ed_playerThunderJavelinGranted", ref _playerThunderJavelinGranted);
             dataStore.SyncData("_ed_playerEarthshakerHammerGranted", ref _playerEarthshakerHammerGranted);
+            dataStore.SyncData("_ed_playerPhantomLanceGranted", ref _playerPhantomLanceGranted);
         }
 
         private void OnNewGameCreatedEnd(CampaignGameStarter starter)
@@ -70,6 +72,10 @@ namespace EasternAutocracy
             {
                 TryGrantEarthshakerHammer(showMessage: true);
             }
+            if (!_playerPhantomLanceGranted)
+            {
+                TryGrantPhantomLance(showMessage: true);
+            }
         }
 
         private void OnHourlyTick()
@@ -85,6 +91,10 @@ namespace EasternAutocracy
             if (!_playerEarthshakerHammerGranted)
             {
                 TryGrantEarthshakerHammer(showMessage: true);
+            }
+            if (!_playerPhantomLanceGranted)
+            {
+                TryGrantPhantomLance(showMessage: true);
             }
 
             if (!_initialized || _announcementShown)
@@ -380,6 +390,65 @@ namespace EasternAutocracy
             {
                 InformationManager.DisplayMessage(
                     new InformationMessage($"[EasternAutocracy] Earthshaker hammer grant error: {ex.Message}", Colors.Red));
+                return false;
+            }
+        }
+
+        private bool TryGrantPhantomLance(bool showMessage)
+        {
+            try
+            {
+                Hero mainHero = Hero.MainHero;
+                if (mainHero == null || MobileParty.MainParty?.ItemRoster == null)
+                {
+                    return false;
+                }
+
+                ItemObject lance = MBObjectManager.Instance?.GetObject<ItemObject>(PhantomLanceMissionBehavior.PhantomLanceId);
+                if (lance == null)
+                {
+                    return false;
+                }
+
+                bool alreadyOwned = MobileParty.MainParty.ItemRoster.GetItemNumber(lance) > 0;
+                if (!alreadyOwned && mainHero.BattleEquipment != null)
+                {
+                    EquipmentIndex[] weaponSlots =
+                    {
+                        EquipmentIndex.Weapon0,
+                        EquipmentIndex.Weapon1,
+                        EquipmentIndex.Weapon2,
+                        EquipmentIndex.Weapon3
+                    };
+
+                    foreach (EquipmentIndex slot in weaponSlots)
+                    {
+                        EquipmentElement existing = mainHero.BattleEquipment[slot];
+                        if (!existing.IsEmpty && existing.Item?.StringId == PhantomLanceMissionBehavior.PhantomLanceId)
+                        {
+                            alreadyOwned = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!alreadyOwned)
+                {
+                    MobileParty.MainParty.ItemRoster.AddToCounts(lance, 1);
+                }
+
+                _playerPhantomLanceGranted = true;
+                if (showMessage)
+                {
+                    var msg = new TextObject("{=ed_lance_granted_msg}[Eastern Autocracy] Added [Phantom Command Lance] to player inventory (5m qi-thrust + mount rear immunity + mount heal on kill + 5-target couched pierce + 3-kill 14-lance wedge volley)!").ToString();
+                    InformationManager.DisplayMessage(new InformationMessage(msg, Color.FromUint(0xFF38BDF8)));
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                InformationManager.DisplayMessage(
+                    new InformationMessage($"[EasternAutocracy] Phantom lance grant error: {ex.Message}", Colors.Red));
                 return false;
             }
         }

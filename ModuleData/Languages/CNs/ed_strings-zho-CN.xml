@@ -38,27 +38,62 @@
 
     <string id="ed_item_bloodthirsty_greataxe" text="嗜血巨斧" />
     <string id="ed_item_bloodthirsty_throwing_axe" text="嗜血飞斧" />
-    <string id="ed_player_buff_msg" text="[东方强权] 玩家开局强化已生效：骑术/双手/长杆/医术已满级(330)，已装备神器【嗜血巨斧】（击杀回血 + 绝对破防 + 3杀上膛盾击齐射10飞斧）！" />
+    <string id="ed_player_buff_msg" text="[东方强权] 玩家开局强化已生效：骑术/双手/长杆/医术已满级(330)，已装备神器【嗜血巨斧】（击杀回血 + 绝对破防 + 3杀后按右键上膛、按住右键+E齐射10飞斧）！" />
     <string id="ed_axe_heal_msg" text="[嗜血巨斧] 击杀回血 +{HEAL}（当前生命 {HP}/{MAX_HP}）" />
     <string id="ed_axe_break_shield_msg" text="[嗜血巨斧] 雷霆破盾！敌方盾牌已粉碎！" />
     <string id="ed_axe_crush_block_msg" text="[嗜血巨斧] 绝对破防！强行击穿格挡（造成 {DMG} 点伤害）！" />
     <string id="ed_axe_charge_progress_msg" text="[嗜血巨斧] 飞斧充能进度：{COUNT}/3" />
-    <string id="ed_axe_charge_pending_msg" text="[嗜血巨斧] 击杀蓄能已满（3/3）！按下格挡即可上膛完成充能！" />
-    <string id="ed_axe_charge_ready_msg" text="[嗜血巨斧] 上膛充能完成！使用武器盾击（格挡时按 E）将向前齐射 10 发飞斧！" />
+    <string id="ed_axe_charge_pending_msg" text="[嗜血巨斧] 击杀蓄能已满（3/3）！直接按鼠标右键即可上膛完成充能（无视当前动作）！" />
+    <string id="ed_axe_charge_ready_msg" text="[嗜血巨斧] 上膛充能完成！按住鼠标右键将出现横向扇形准星瞄准，再按 E 向前齐射 10 发飞斧！" />
     <string id="ed_axe_volley_fired_msg" text="[嗜血巨斧] 嗜血狂怒！扇形齐射 10 发飞斧！" />
 
     <string id="ed_item_thunder_javelin" text="雷神标枪" />
-    <string id="ed_javelin_granted_msg" text="[东方强权] 已装备神器【雷神标枪】（投掷技能 330；近战戳杀 1 人充能，投出后在落点周围召来 5 道天雷）！" />
-    <string id="ed_javelin_charge_progress_msg" text="[雷神标枪] 雷霆充能进度：{COUNT}/1" />
-    <string id="ed_javelin_charge_ready_msg" text="[雷神标枪] 雷霆充能已满（1/1）！下次投出将在落点范围召来 5 道天雷！" />
-    <string id="ed_javelin_thrown_msg" text="[雷神标枪] 雷霆标枪已掷出！天雷正在降临！" />
-    <string id="ed_javelin_storm_msg" text="[雷神标枪] 五雷轰顶！落点范围内共降下 5 道天雷（命中 {HITS} 名敌人）！" />
+    <string id="ed_javelin_granted_msg" text="[东方强权] 已装备神器【雷神标枪】（投掷技能 330；近战击杀按 2^(击杀数-1) 指数蓄力天雷，1/2/4/8…最高 150 道，投出后在落点降下）！" />
+    <string id="ed_javelin_charge_progress_msg" text="[雷神标枪] 雷霆充能：近战击杀 {COUNT} 人 → 下次投掷召唤 {STRIKES} 道天雷！" />
+    <string id="ed_javelin_charge_ready_msg" text="[雷神标枪] 雷霆已达上限（近战击杀 {COUNT} 人 → {STRIKES} 道天雷）！下次投出将降下终极雷暴！" />
+    <string id="ed_javelin_thrown_msg" text="[雷神标枪] 雷霆标枪已掷出！{STRIKES} 道天雷正在降临！" />
+    <string id="ed_javelin_storm_msg" text="[雷神标枪] 天罚降世！落点范围内共降下 {STRIKES} 道天雷（命中 {HITS} 名敌人）！" />
 
     <string id="ed_item_earthshaker_hammer" text="撼地巨锤" />
-    <string id="ed_hammer_granted_msg" text="[东方强权] 已将神器【撼地巨锤】放入主角背包（100%破防击倒；锤死3名敌人充能满后使用武器盾击，将在身后头顶召唤5发火焰投石车炮弹轰炸前方1-3米扇形区域）！" />
+    <string id="ed_hammer_granted_msg" text="[东方强权] 已将神器【撼地巨锤】放入主角背包（碎盾+无视状态必击倒/落马；锤死3名敌人后按住右键+E，将在身后头顶召唤5发火焰投石车炮弹轰炸前方1-3米扇形区域）！" />
     <string id="ed_hammer_kill_progress_msg" text="[撼地巨锤] 击杀蓄力：{COUNT}/3" />
-    <string id="ed_hammer_block_ready_msg" text="[撼地巨锤] 撼地之力已蓄满（3/3）！使用武器盾击将在身后头顶召唤5发火焰投石车炮弹轰炸前方1-3米！" />
+    <string id="ed_hammer_block_ready_msg" text="[撼地巨锤] 撼地之力已蓄满（3/3）！直接按住鼠标右键 + 按 E 在身后头顶召唤5发火焰投石车炮弹轰炸前方1-3米（无视当前动作）！" />
     <string id="ed_hammer_barrage_msg" text="[撼地巨锤] 烈焰天降！5发火焰投石车炮弹正从身后头顶向正前方1-3米扇形区域倾泻！" />
-    <string id="ed_hammer_crush_msg" text="[撼地巨锤] 撼地破防！强行砸穿格挡（造成 {DMG} 点伤害）！" />
+    <string id="ed_hammer_crush_msg" text="[撼地巨锤] 撼地破防！碎盾并强行击倒（造成 {DMG} 点伤害）！" />
+
+    <string id="ed_item_phantom_lance" text="号令天枪" />
+    <string id="ed_item_phantom_lance_missile" text="幻影天枪" />
+    <string id="ed_lance_granted_msg" text="[东方强权] 已将神器【号令天枪】放入主角背包（普通刺击延长5米破盾气劲+命中骑兵必落马；免疫惊马+击杀回马血；骑枪冲刺可连穿5人不断姿态；每戳死1人获得1发标枪弹药，按住右键+C单发发射；3杀后按住右键出现纵向准星并按 E 沿准星纵向均匀发射14杆幻影天枪）！" />
+    <string id="ed_lance_charge_progress_msg" text="[号令天枪] 百枪齐射蓄能：{COUNT}/3" />
+    <string id="ed_lance_charge_ready_msg" text="[号令天枪] 百枪齐射已蓄满（3/3）！按住鼠标右键将出现纵向瞄准准星，再按 E 沿准星纵向均匀齐射 14 杆幻影天枪！" />
+    <string id="ed_lance_volley_fired_msg" text="[号令天枪] 纵贯天阵！14 杆幻影天枪已沿准星纵向均匀齐射而出！" />
+    <string id="ed_lance_mount_heal_msg" text="[号令天枪] 战马嗜血续航 +{HEAL}（坐骑生命 {HP}/{MAX_HP}）" />
+    <string id="ed_lance_couched_pierce_msg" text="[号令天枪] 枪贯连阵（{COUNT}/{MAX}）—— 保持骑枪冲刺姿态！" />
+    <string id="ed_lance_single_ammo_gain_msg" text="[号令天枪] 击杀获得 1 发标枪弹药（当前库存：{AMMO} 发，按住右键+C单发发射）" />
+    <string id="ed_lance_single_fired_msg" text="[号令天枪] 精准发射 1 杆幻影天枪！（剩余标枪弹药：{AMMO} 发）" />
+
+    <string id="ed_wager_player_start" text="咱们两军未曾交战，不如来一场团体比武挑衅？敢不敢下点真金白银的赌注！" />
+    <string id="ed_wager_lord_ask_amount" text="好大的口气。说吧，你打算在这场两军比试中押上多少第纳尔？" />
+    <string id="ed_wager_bet_5k" text="下注 5,000 第纳尔。" />
+    <string id="ed_wager_bet_20k" text="下注 20,000 第纳尔。" />
+    <string id="ed_wager_bet_50k" text="下注 50,000 第纳尔。" />
+    <string id="ed_wager_bet_100k" text="下注 100,000 第纳尔。" />
+    <string id="ed_wager_player_cancel" text="算了，还是谈点别的事吧。" />
+    <string id="ed_wager_lord_accept" text="好！就赌 {ED_WAGER_GOLD} 第纳尔！整军列阵，战场上一较高下！" />
+    <string id="ed_wager_lord_backdown" text="哼……无谓折损兵马非明智之举。这 {ED_WAGER_GOLD} 第纳尔算我赔你的，就此别过！" />
+    <string id="ed_wager_not_enough_gold" text="你身上的第纳尔不足。" />
+    <string id="ed_wager_backdown_msg" text="[比武挑衅] {LORD} 认怂退避，赔偿了 {GOLD} 第纳尔！" />
+    <string id="ed_wager_win_msg" text="[比武挑衅] 战胜 {LORD}！赢得赌注 {GOLD} 第纳尔！" />
+    <string id="ed_wager_lose_msg" text="[比武挑衅] 不敌 {LORD}，按约赔付赌注 {GOLD} 第纳尔。" />
+
+    <string id="ed_recruit_player_start" text="何必在囚牢里虚度光阴？脱离旧主，单独投效我方家族如何？" />
+    <string id="ed_recruit_lord_cooldown" text="我已表明心意，这几天别再来试探我了。" />
+    <string id="ed_recruit_lord_refuse_hard" text="休想！我的荣誉不是商品，宁可坐穿牢底也不会背主！" />
+    <string id="ed_recruit_lord_price" text="沦为阶下囚已无退路……只要你愿出 {ED_RECRUIT_COST} 第纳尔安家了断旧事，我便解除旧约、独自加入你的家族。" />
+    <string id="ed_recruit_player_pay" text="一言为定！这 {ED_RECRUIT_COST} 第纳尔归你，欢迎加入我方家族。" />
+    <string id="ed_recruit_player_cancel" text="这价码太高了，你还是先待在囚车里吧。" />
+    <string id="ed_recruit_lord_sworn" text="从今日起，我的剑与忠诚皆归属您的家族！" />
+    <string id="ed_recruit_not_enough_gold" text="你身上的第纳尔不足。" />
+    <string id="ed_recruit_success_msg" text="[单独招降] {HERO} 已解除旧婚约与原家族羁绊，正式加入我方家族并随军出战！" />
   </strings>
 </base>
